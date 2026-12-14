@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Testcontainers 2026 — Полное руководство</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Unbounded:wght@400;700;900&family=Mulish:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2235;
+    --border: #1e2d47;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --accent3: #10b981;
+    --danger: #ef4444;
+    --warn: #f59e0b;
+    --text: #e2e8f0;
+    --muted: #64748b;
+    --code-bg: #0d1117;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Mulish', sans-serif;
+    font-size: 16px;
+    line-height: 1.75;
+  }
+
+  /* HEADER */
+  header {
+    background: linear-gradient(135deg, #0a0e1a 0%, #0f1d35 50%, #0a0e1a 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 60px 40px 50px;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -80px; right: -80px;
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  header::after {
+    content: '';
+    position: absolute;
+    bottom: -100px; left: 10%;
+    width: 300px; height: 300px;
+    background: radial-gradient(circle, rgba(124,58,237,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .header-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.3);
+    color: var(--accent);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 6px 14px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+  header h1 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(28px, 5vw, 52px);
+    font-weight: 900;
+    line-height: 1.1;
+    margin-bottom: 16px;
+    background: linear-gradient(135deg, #ffffff 0%, #00d4ff 50%, #7c3aed 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    font-size: 18px;
+    color: #94a3b8;
+    max-width: 680px;
+    margin-bottom: 30px;
+  }
+  .header-meta {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+  }
+  .meta-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .meta-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--accent3);
+  }
+
+  /* NAV */
+  nav {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 40px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+  nav ul {
+    display: flex;
+    list-style: none;
+    gap: 4px;
+    padding: 8px 0;
+  }
+  nav a {
+    display: block;
+    padding: 8px 16px;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    border-radius: 8px;
+    transition: all 0.2s;
+    font-family: 'JetBrains Mono', monospace;
+  }
+  nav a:hover { background: var(--surface2); color: var(--accent); }
+
+  /* MAIN */
+  main {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 60px 40px;
+  }
+
+  /* LESSON */
+  .lesson {
+    margin-bottom: 80px;
+  }
+  .lesson-header {
+    display: flex;
+    align-items: flex-start;
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+  .lesson-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--accent);
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.2);
+    padding: 6px 12px;
+    border-radius: 6px;
+    white-space: nowrap;
+    margin-top: 4px;
+  }
+  .lesson h2 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: clamp(20px, 3vw, 28px);
+    font-weight: 700;
+    line-height: 1.2;
+    color: #f1f5f9;
+  }
+  .lesson-intro {
+    font-size: 17px;
+    color: #94a3b8;
+    margin-bottom: 32px;
+    padding-left: 0;
+    border-left: 3px solid var(--accent);
+    padding-left: 20px;
+    font-style: italic;
+  }
+
+  h3 {
+    font-family: 'Unbounded', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: #f1f5f9;
+    margin: 36px 0 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  h3::before {
+    content: '';
+    display: block;
+    width: 4px; height: 18px;
+    background: linear-gradient(to bottom, var(--accent), var(--accent2));
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  p { margin-bottom: 16px; color: #cbd5e1; }
+  strong { color: #f1f5f9; font-weight: 700; }
+
+  /* CALLOUTS */
+  .callout {
+    display: flex;
+    gap: 16px;
+    padding: 20px 24px;
+    border-radius: 12px;
+    margin: 24px 0;
+    border: 1px solid;
+  }
+  .callout-icon {
+    font-size: 20px;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+  .callout-content { flex: 1; }
+  .callout-title {
+    font-weight: 700;
+    font-size: 14px;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .callout-content p { margin: 0; font-size: 14px; }
+
+  .callout.danger {
+    background: rgba(239,68,68,0.07);
+    border-color: rgba(239,68,68,0.3);
+  }
+  .callout.danger .callout-title { color: var(--danger); }
+
+  .callout.warn {
+    background: rgba(245,158,11,0.07);
+    border-color: rgba(245,158,11,0.3);
+  }
+  .callout.warn .callout-title { color: var(--warn); }
+
+  .callout.tip {
+    background: rgba(16,185,129,0.07);
+    border-color: rgba(16,185,129,0.3);
+  }
+  .callout.tip .callout-title { color: var(--accent3); }
+
+  .callout.info {
+    background: rgba(0,212,255,0.07);
+    border-color: rgba(0,212,255,0.3);
+  }
+  .callout.info .callout-title { color: var(--accent); }
+
+  .callout.lead {
+    background: rgba(124,58,237,0.07);
+    border-color: rgba(124,58,237,0.3);
+  }
+  .callout.lead .callout-title { color: #a78bfa; }
+
+  /* CODE */
+  .code-block {
+    background: var(--code-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin: 20px 0;
+    overflow: hidden;
+  }
+  .code-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 20px;
+    border-bottom: 1px solid var(--border);
+    background: #0f1823;
+  }
+  .code-lang {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+  }
+  .code-filename {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+  }
+  pre {
+    padding: 24px;
+    overflow-x: auto;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13.5px;
+    line-height: 1.8;
+    color: #e2e8f0;
+    white-space: pre;
+  }
+  .kw { color: #7dd3fc; }
+  .type { color: #86efac; }
+  .str { color: #fca5a5; }
+  .num { color: #fbbf24; }
+  .ann { color: #c084fc; }
+  .cmt { color: #475569; font-style: italic; }
+  .fn { color: #67e8f9; }
+  .prop { color: #a5f3fc; }
+  code {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.2);
+    color: var(--accent);
+    padding: 2px 8px;
+    border-radius: 5px;
+  }
+
+  /* COMPARISON TABLE */
+  .comparison {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin: 24px 0;
+  }
+  .comp-card {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+  }
+  .comp-card.bad { border-color: rgba(239,68,68,0.4); }
+  .comp-card.good { border-color: rgba(16,185,129,0.4); }
+  .comp-label {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 12px;
+  }
+  .comp-card.bad .comp-label { color: var(--danger); }
+  .comp-card.good .comp-label { color: var(--accent3); }
+  .comp-card pre {
+    padding: 0;
+    font-size: 12.5px;
+    background: none;
+  }
+
+  /* TIMELINE */
+  .timeline {
+    position: relative;
+    padding-left: 32px;
+    margin: 24px 0;
+  }
+  .timeline::before {
+    content: '';
+    position: absolute;
+    left: 8px; top: 0; bottom: 0;
+    width: 2px;
+    background: linear-gradient(to bottom, var(--accent), var(--accent2));
+    border-radius: 2px;
+  }
+  .tl-item {
+    position: relative;
+    margin-bottom: 20px;
+  }
+  .tl-item::before {
+    content: '';
+    position: absolute;
+    left: -28px; top: 8px;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid var(--bg);
+  }
+  .tl-item strong { display: block; font-size: 14px; color: #f1f5f9; margin-bottom: 4px; }
+  .tl-item p { font-size: 13px; margin: 0; color: var(--muted); }
+
+  /* PILL TAGS */
+  .tags { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+  .tag {
+    font-size: 11px;
+    font-weight: 700;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 4px 12px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+  .tag.new { background: rgba(16,185,129,0.15); color: var(--accent3); border: 1px solid rgba(16,185,129,0.3); }
+  .tag.updated { background: rgba(0,212,255,0.1); color: var(--accent); border: 1px solid rgba(0,212,255,0.3); }
+  .tag.deprecated { background: rgba(239,68,68,0.1); color: var(--danger); border: 1px solid rgba(239,68,68,0.3); }
+
+  /* DIVIDER */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 60px 0;
+  }
+
+  /* CHECKLIST */
+  .checklist {
+    list-style: none;
+    margin: 16px 0;
+  }
+  .checklist li {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(30,45,71,0.5);
+    font-size: 14px;
+    color: #cbd5e1;
+  }
+  .checklist li:last-child { border: none; }
+  .check-icon { flex-shrink: 0; margin-top: 2px; }
+
+  /* FOOTER */
+  footer {
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    padding: 40px;
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  @media (max-width: 700px) {
+    header, main { padding: 30px 20px; }
+    nav { padding: 0 20px; }
+    .comparison { grid-template-columns: 1fr; }
+    .lesson-header { flex-direction: column; gap: 12px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-badge">🐳 Tech Lead Edition · 2026</div>
+  <h1>Testcontainers:<br>Интеграционные тесты<br>как в продакшне</h1>
+  <p>Полное руководство для DevOps-инженера и Backend-разработчика. Без воды — только то, что реально работает в биг теке.</p>
+  <div class="header-meta">
+    <div class="meta-item"><div class="meta-dot"></div> Spring Boot 3.4+</div>
+    <div class="meta-item"><div class="meta-dot" style="background:var(--accent)"></div> Testcontainers 1.21+</div>
+    <div class="meta-item"><div class="meta-dot" style="background:var(--accent2)"></div> Kafka / PostgreSQL</div>
+    <div class="meta-item"><div class="meta-dot" style="background:var(--warn)"></div> Docker / CI/CD</div>
+  </div>
+</header>
+
+<nav>
+  <ul>
+    <li><a href="#lesson-0">00 · Зачем это вообще</a></li>
+    <li><a href="#lesson-1">01 · Docker Setup</a></li>
+    <li><a href="#lesson-2">02 · Gradle Setup</a></li>
+    <li><a href="#lesson-3">03 · Spring JPA</a></li>
+    <li><a href="#lesson-4">04 · Kafka + Async</a></li>
+    <li><a href="#lesson-5">05 · Оптимизация</a></li>
+    <li><a href="#lesson-6">06 · CI/CD</a></li>
+    <li><a href="#lesson-7">07 · Spring Boot 3.1+</a></li>
+  </ul>
+</nav>
+
+<main>
+
+<!-- LESSON 0 -->
+<section class="lesson" id="lesson-0">
+  <div class="lesson-header">
+    <span class="lesson-number">УРОК 00</span>
+    <h2>Почему интеграционные тесты — это не опция, а гигиена</h2>
+  </div>
+  <p class="lesson-intro">Прежде чем писать первую строчку кода — поймите, зачем вы это делаете. Разработчики, которые пишут тесты «для галочки», теряют больше времени, чем те, кто не пишет их вообще.</p>
+
+  <h3>Пирамида тестирования и её реальность в 2026</h3>
+
+  <p>Классическая пирамида: много юнит-тестов → меньше интеграционных → ещё меньше e2e. На практике в биг тех компаниях расклад иной. Юнит-тесты отлично проверяют логику. Но они ничего не говорят о том, правильно ли вы написали SQL-запрос, корректно ли сериализуете сообщение в Kafka, отрабатывает ли ваш индекс как ожидается.</p>
+
+  <div class="callout danger">
+    <div class="callout-icon">💀</div>
+    <div class="callout-content">
+      <div class="callout-title">Главная опасность H2 в тестах</div>
+      <p>H2 — это другая СУБД. У неё другой SQL-диалект, другое поведение транзакций, другая обработка конкурентных запросов. Тесты на H2 проходят → деплой на PostgreSQL → падение в проде. Это называется "false confidence" — ложная уверенность. Хуже, чем отсутствие тестов, потому что вы думаете, что всё проверили.</p>
+    </div>
+  </div>
+
+  <h3>Что именно тестируют интеграционные тесты</h3>
+
+  <div class="timeline">
+    <div class="tl-item">
+      <strong>Слой репозитория (Repository Layer)</strong>
+      <p>Правильность SQL/JPQL запросов, индексы, пагинация, кастомные find-методы. Всё это нужно гонять на реальной PostgreSQL.</p>
+    </div>
+    <div class="tl-item">
+      <strong>Миграции Liquibase/Flyway</strong>
+      <p>Ваш changeSet корректно применяется? Не конфликтует с предыдущими? Это узнаётся только на реальной базе.</p>
+    </div>
+    <div class="tl-item">
+      <strong>Kafka producer/consumer</strong>
+      <p>Правильная сериализация, корректный offset commit, dead letter queue. Мок Kafka — это выдумка. KafkaContainer — это правда.</p>
+    </div>
+    <div class="tl-item">
+      <strong>Связка нескольких сервисов</strong>
+      <p>API → сервис → репозиторий → база — всё вместе, с реальными данными и реальным контейнером.</p>
+    </div>
+  </div>
+
+  <div class="callout lead">
+    <div class="callout-icon">🎯</div>
+    <div class="callout-content">
+      <div class="callout-title">Мнение тех лида</div>
+      <p>Когда команда говорит «у нас 90% покрытие тестами», я первым делом смотрю — чем именно покрыто. Если это только юниты с моками репозиториев, покрытие ничего не значит. Один хороший интеграционный тест на критический путь стоит дороже десяти юнит-тестов на сервис.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- LESSON 1 -->
+<section class="lesson" id="lesson-1">
+  <div class="lesson-header">
+    <span class="lesson-number">УРОК 01</span>
+    <h2>Docker в 2026: установка без боли</h2>
+  </div>
+  <p class="lesson-intro">Docker Desktop — не единственный вариант. В 2026 году у разработчика есть выбор, и это важно понимать.</p>
+
+  <div class="tags">
+    <span class="tag updated">WSL2</span>
+    <span class="tag new">Rancher Desktop</span>
+    <span class="tag updated">Docker Desktop 4.x</span>
+  </div>
+
+  <h3>Windows: Docker Desktop vs Rancher Desktop</h3>
+
+  <p>Docker Desktop остаётся де-факто стандартом для Windows-разработчиков, но с 2022 года он <strong>платный для команд больше 250 человек или с выручкой больше $10M</strong>. Если вы работаете в корпорации — проверьте, есть ли у неё лицензия. Если нет — вас ждёт альтернатива: <strong>Rancher Desktop</strong>.</p>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-content">
+      <div class="callout-title">Требования к WSL2</div>
+      <p>WSL2 — обязательное условие, не опция. WSL1 не поддерживает Linux-ядро в полной мере, и Docker в нём работает нестабильно. Убедитесь, что у вас именно WSL2: <code>wsl --status</code>. Если видите WSL1 — обновитесь командой <code>wsl --set-default-version 2</code>.</p>
+    </div>
+  </div>
+
+  <h3>Установка Docker Desktop (актуальная инструкция)</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">PowerShell · Administrator</span>
+      <span class="code-filename">Установка WSL2 + Docker</span>
+    </div>
+    <pre><span class="cmt"># Шаг 1: Убедитесь, что WSL2 установлен и обновлён</span>
+wsl --install
+wsl --update
+
+<span class="cmt"># Шаг 2: Проверьте статус</span>
+wsl --status
+<span class="cmt"># Должно быть: Default Version: 2</span>
+
+<span class="cmt"># Шаг 3: Скачайте Docker Desktop с официального сайта</span>
+<span class="cmt"># https://www.docker.com/products/docker-desktop/</span>
+<span class="cmt"># Выбирайте установщик для AMD64 или ARM64 в зависимости от вашего CPU</span>
+
+<span class="cmt"># Шаг 4: После установки проверьте</span>
+docker --version
+<span class="cmt"># Docker version 27.x.x, build ...</span>
+
+docker compose version
+<span class="cmt"># Docker Compose version v2.x.x</span>
+
+<span class="cmt"># Шаг 5: Проверьте, что daemon запущен</span>
+docker run --rm hello-world</pre>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div class="callout-content">
+      <div class="callout-title">Лайфхак: Ресурсы WSL2</div>
+      <p>По умолчанию WSL2 может сожрать всю вашу RAM. Создайте файл <code>%USERPROFILE%\.wslconfig</code> и ограничьте ресурсы: <code>[wsl2] → memory=8GB → processors=4</code>. Иначе при запуске Testcontainers система начнёт свопить и тесты будут идти по 10 минут вместо 2.</p>
+    </div>
+  </div>
+
+  <h3>macOS: Colima как бесплатная альтернатива</h3>
+
+  <p>На macOS Docker Desktop тоже платный для команд. Бесплатная и более быстрая альтернатива — <strong>Colima</strong> (container runtime for macOS). Testcontainers с ней работает идеально, нужно только выставить переменную окружения <code>DOCKER_HOST</code>.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">bash · macOS</span>
+    </div>
+    <pre><span class="cmt"># Установка через Homebrew</span>
+brew install colima docker
+
+<span class="cmt"># Запуск с достаточными ресурсами</span>
+colima start --cpu 4 --memory 8 --disk 60
+
+<span class="cmt"># Testcontainers сам найдёт docker socket через TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE</span>
+<span class="cmt"># Или пропишите в ~/.testcontainers.properties:</span>
+<span class="cmt"># docker.host=unix:///Users/yourname/.colima/default/docker.sock</span></pre>
+  </div>
+
+  <h3>Почему интеграционные тесты требуют Docker</h3>
+
+  <p>Docker — это не просто «удобно». Это <strong>воспроизводимость</strong>. Каждый раз, когда ваш коллега запускает тесты на своей машине, он получает идентичное окружение. Когда CI/CD запускает тесты — тоже идентичное. Нет больше ситуации «у меня работает, у тебя не работает». Docker обеспечивает детерминированность тестовой среды — это и есть главная ценность.</p>
+
+  <div class="callout danger">
+    <div class="callout-icon">🔥</div>
+    <div class="callout-content">
+      <div class="callout-title">Опасность: Docker не запущен в CI</div>
+      <p>Самая частая причина падения Testcontainers в пайплайне — Docker daemon не запущен или запущен без прав. В GitHub Actions используйте <code>ubuntu-latest</code> — там Docker есть из коробки. В GitLab CI нужно явно добавлять Docker-in-Docker (dind) сервис. Об этом подробно в Уроке 06.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- LESSON 2 -->
+<section class="lesson" id="lesson-2">
+  <div class="lesson-header">
+    <span class="lesson-number">УРОК 02</span>
+    <h2>Структура проекта и Gradle: делайте это правильно</h2>
+  </div>
+  <p class="lesson-intro">Разделение unit и integration тестов — это не архитектурная красота. Это практическая необходимость, потому что они запускаются в разное время и с разными ресурсами.</p>
+
+  <h3>Почему интеграционные тесты нужно отделять</h3>
+
+  <p>Юнит-тесты запускаются при каждом коммите — они должны быть быстрыми (секунды). Интеграционные тесты запускаются в отдельном этапе пайплайна. Если смешать их вместе, <code>gradle test</code> будет ждать, пока поднимутся контейнеры — это замедлит ранний фидбек разработчикам. Разделение позволяет запускать быстрые тесты часто, а медленные — по расписанию или перед мержем.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">build.gradle.kts · Kotlin DSL</span>
+      <span class="code-filename">build.gradle.kts</span>
+    </div>
+    <pre><span class="cmt">// ─────────────────────────────────────────────────────────
+// Шаг 1: Объявляем отдельный Source Set для интеграционных тестов
+// ─────────────────────────────────────────────────────────</span>
+<span class="kw">val</span> <span class="prop">integrationTest</span> <span class="kw">by</span> sourceSets.creating {
+    java {
+        srcDir(<span class="str">"src/integrationTest/java"</span>)
+    }
+    resources {
+        srcDir(<span class="str">"src/integrationTest/resources"</span>)
+    }
+    <span class="cmt">// Важно: IT-тесты имеют доступ к классам main и test (для утилит)
+    // но НЕ наоборот — это правильная изоляция</span>
+    compileClasspath += sourceSets[<span class="str">"main"</span>].output + sourceSets[<span class="str">"test"</span>].output
+    runtimeClasspath += sourceSets[<span class="str">"main"</span>].output + sourceSets[<span class="str">"test"</span>].output
+}
+
+<span class="cmt">// ─────────────────────────────────────────────────────────
+// Шаг 2: Наследуем зависимости от testImplementation
+// Не дублируем JUnit, AssertJ и пр. — наследуем
+// ─────────────────────────────────────────────────────────</span>
+<span class="kw">val</span> <span class="prop">integrationTestImplementation</span> <span class="kw">by</span> configurations.getting {
+    extendsFrom(configurations[<span class="str">"testImplementation"</span>])
+}
+<span class="kw">val</span> <span class="prop">integrationTestRuntimeOnly</span> <span class="kw">by</span> configurations.getting {
+    extendsFrom(configurations[<span class="str">"testRuntimeOnly"</span>])
+}
+
+<span class="cmt">// ─────────────────────────────────────────────────────────
+// Шаг 3: Задача для запуска IT-тестов
+// ─────────────────────────────────────────────────────────</span>
+tasks.register&lt;<span class="type">Test</span>&gt;(<span class="str">"integrationTest"</span>) {
+    description = <span class="str">"Runs integration tests (requires Docker)"</span>
+    group = <span class="str">"verification"</span>
+
+    testClassesDirs = integrationTest.output.classesDirs
+    classpath = integrationTest.runtimeClasspath
+
+    <span class="cmt">// IT запускаются ПОСЛЕ unit тестов, но только если unit прошли</span>
+    shouldRunAfter(tasks.test)
+
+    <span class="cmt">// Полезно для отладки в CI: показываем подробный вывод</span>
+    testLogging {
+        events(<span class="str">"passed"</span>, <span class="str">"skipped"</span>, <span class="str">"failed"</span>)
+        exceptionFormat = org.gradle.api.tasks.testing.logging.TestExceptionFormat.FULL
+    }
+
+    <span class="cmt">// Передаём переменную окружения — пригодится в CI (см. Урок 06)</span>
+    environment(<span class="str">"TESTCONTAINERS_RYUK_DISABLED"</span>, System.getenv(<span class="str">"TESTCONTAINERS_RYUK_DISABLED"</span>) ?: <span class="str">"false"</span>)
+}
+
+<span class="cmt">// ─────────────────────────────────────────────────────────
+// Шаг 4: Зависимости Testcontainers
+// ВАЖНО: Используем BOM для согласования версий между модулями
+// ─────────────────────────────────────────────────────────</span>
+dependencies {
+    <span class="cmt">// BOM — Bill of Materials. Управляет версиями ВСЕХ модулей TC разом.
+    // Не нужно указывать версию отдельно для kafka, postgresql, redis и т.д.</span>
+    testImplementation(platform(<span class="str">"org.testcontainers:testcontainers-bom:1.21.0"</span>))
+    testImplementation(<span class="str">"org.testcontainers:junit-jupiter"</span>)  <span class="cmt">// без версии!</span>
+    testImplementation(<span class="str">"org.testcontainers:postgresql"</span>)     <span class="cmt">// без версии!</span>
+    testImplementation(<span class="str">"org.testcontainers:kafka"</span>)           <span class="cmt">// без версии!</span>
+
+    <span class="cmt">// Spring Boot Testcontainers support (Spring Boot 3.1+)</span>
+    testImplementation(<span class="str">"org.springframework.boot:spring-boot-testcontainers"</span>)
+
+    <span class="cmt">// Awaitility для тестирования асинхронных операций</span>
+    testImplementation(<span class="str">"org.awaitility:awaitility"</span>)
+}
+
+<span class="cmt">// ─────────────────────────────────────────────────────────
+// Шаг 5: Подключаем IT к check (gradle check запустит оба)
+// Но в CI часто запускают отдельно: gradle test, затем gradle integrationTest
+// ─────────────────────────────────────────────────────────</span>
+tasks.check {
+    dependsOn(<span class="str">"integrationTest"</span>)
+}</pre>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div class="callout-content">
+      <div class="callout-title">Лайфхак: BOM для версий</div>
+      <p>Используйте <code>testcontainers-bom</code> — это Bill of Materials. Вы указываете версию один раз в platform(), и все модули (postgresql, kafka, redis, elasticsearch и т.д.) автоматически получают совместимые версии. Без BOM легко получить ситуацию, когда kafka:1.20.4 конфликтует с testcontainers:1.19.x.</p>
+    </div>
+  </div>
+
+  <h3>Структура директорий</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">file tree</span>
+    </div>
+    <pre>src/
+├── main/
+│   ├── java/           ← продакшн код
+│   └── resources/
+│       └── application.properties
+├── test/
+│   ├── java/           ← юнит тесты (быстрые, без Docker)
+│   └── resources/
+│       └── application-test.properties
+└── integrationTest/    ← интеграционные тесты (требуют Docker)
+    ├── java/
+    │   └── ru/job4j/devops/
+    │       ├── config/
+    │       │   └── ContainersConfig.java   ← singleton конфиг
+    │       ├── repository/
+    │       │   └── UserRepositoryIT.java   ← суффикс IT, не Test
+    │       └── listener/
+    │           └── UserSignUpEventListenerIT.java
+    └── resources/
+        └── application-integration.properties</pre>
+  </div>
+
+  <div class="callout info">
+    <div class="callout-icon">📌</div>
+    <div class="callout-content">
+      <div class="callout-title">Соглашение об именовании</div>
+      <p>В проектах биг теха интеграционные тесты обычно называют с суффиксом <code>IT</code> (UserRepositoryIT), а не <code>Test</code>. Это соглашение, а не требование, но оно помогает мгновенно понять тип теста при code review. Многие компании также настраивают Surefire/Gradle так, чтобы <code>*IT.java</code> автоматически попадали в integration-фазу.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- LESSON 3 -->
+<section class="lesson" id="lesson-3">
+  <div class="lesson-header">
+    <span class="lesson-number">УРОК 03</span>
+    <h2>Spring JPA + Testcontainers: тестируем репозиторий на настоящей базе</h2>
+  </div>
+  <p class="lesson-intro">Самый распространённый кейс: проверить, что ваш JPA-репозиторий правильно сохраняет, ищет и удаляет данные. Разберём все детали, включая неочевидные ловушки.</p>
+
+  <h3>Базовая настройка теста</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Java · Интеграционный тест</span>
+      <span class="code-filename">UserRepositoryIT.java</span>
+    </div>
+    <pre><span class="ann">@DataJpaTest</span>                    <span class="cmt">// Загружает ТОЛЬКО JPA слой, а не весь контекст</span>
+<span class="ann">@AutoConfigureTestDatabase</span>(replace = Replace.NONE)  <span class="cmt">// НЕ заменять нашу БД на H2!</span>
+<span class="ann">@Testcontainers</span>                 <span class="cmt">// Аннотация управляет жизненным циклом контейнеров</span>
+<span class="kw">class</span> <span class="type">UserRepositoryIT</span> {
+
+    <span class="cmt">// @Container + static = один контейнер на весь класс тестов
+    // Без static = новый контейнер на каждый тест-метод (медленно!)</span>
+    <span class="ann">@Container</span>
+    <span class="kw">static final</span> <span class="type">PostgreSQLContainer</span>&lt;?&gt; postgres =
+        <span class="kw">new</span> <span class="type">PostgreSQLContainer</span>&lt;&gt;(<span class="str">"postgres:16-alpine"</span>)
+            .withDatabaseName(<span class="str">"testdb"</span>)
+            .withUsername(<span class="str">"test"</span>)
+            .withPassword(<span class="str">"test"</span>)
+            .withReuse(<span class="kw">true</span>);  <span class="cmt">// Оставляем контейнер живым между тестами (см. Урок 05)</span>
+
+    <span class="ann">@DynamicPropertySource</span>
+    <span class="kw">static void</span> <span class="fn">properties</span>(<span class="type">DynamicPropertyRegistry</span> registry) {
+        registry.add(<span class="str">"spring.datasource.url"</span>, postgres::getJdbcUrl);
+        registry.add(<span class="str">"spring.datasource.username"</span>, postgres::getUsername);
+        registry.add(<span class="str">"spring.datasource.password"</span>, postgres::getPassword);
+        <span class="cmt">// Никогда не используйте ddl-auto=create в тестах!
+        // Только validate или none — миграции должны делать Liquibase/Flyway</span>
+        registry.add(<span class="str">"spring.jpa.hibernate.ddl-auto"</span>, () -&gt; <span class="str">"validate"</span>);
+    }
+
+    <span class="ann">@Autowired</span>
+    <span class="kw">private</span> <span class="type">UserRepository</span> userRepository;
+
+    <span class="ann">@Test</span>
+    <span class="ann">@DisplayName</span>(<span class="str">"Сохранённый пользователь должен найтись по ID"</span>)
+    <span class="kw">void</span> <span class="fn">whenSaveUser_thenFoundById</span>() {
+        <span class="kw">var</span> user = <span class="kw">new</span> <span class="type">User</span>();
+        user.setName(<span class="str">"Job4j"</span>);
+        userRepository.save(user);
+
+        <span class="kw">var</span> found = userRepository.findById(user.getId());
+        assertThat(found).isPresent();
+        assertThat(found.get().getName()).isEqualTo(<span class="str">"Job4j"</span>);
+    }
+
+    <span class="ann">@Test</span>
+    <span class="ann">@Transactional</span>    <span class="cmt">// Откатывает данные после теста — изоляция бесплатно!</span>
+    <span class="ann">@DisplayName</span>(<span class="str">"Метод findByName возвращает пустой Optional для несуществующего имени"</span>)
+    <span class="kw">void</span> <span class="fn">whenFindByNonExistentName_thenEmpty</span>() {
+        <span class="kw">var</span> result = userRepository.findByName(<span class="str">"nonexistent_" + System.nanoTime()</span>);
+        assertThat(result).isEmpty();
+    }
+}</pre>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-icon">☠️</div>
+    <div class="callout-content">
+      <div class="callout-title">Критическая ошибка: @SpringBootTest вместо @DataJpaTest</div>
+      <p>Многие используют <code>@SpringBootTest</code> для теста репозитория — это загружает ВЕСЬ контекст Spring: Kafka, Redis, HTTP клиенты и прочее. Тест занимает 30 секунд вместо 5. Используйте <code>@DataJpaTest</code> — он загружает только JPA-слой. Для слоя сервисов — <code>@SpringBootTest(webEnvironment = NONE)</code>. Для контроллеров — <code>@WebMvcTest</code>. Правильная аннотация — это разница между 5 секундами и 30.</p>
+    </div>
+  </div>
+
+  <h3>Управление данными между тестами: три подхода</h3>
+
+  <div class="comparison">
+    <div class="comp-card bad">
+      <div class="comp-label">❌ Плохо: Общие данные</div>
+      <pre><span class="cmt">// Тест 1 сохраняет данные
+// Тест 2 полагается на то, что они есть
+// Порядок запуска важен = хрупкость</span>
+<span class="ann">@Test</span>
+<span class="kw">void</span> <span class="fn">test2DependsOnTest1</span>() {
+    <span class="cmt">// Надеемся, что test1 уже запустился</span>
+    <span class="kw">var</span> user = userRepository
+        .findByName(<span class="str">"Job4j"</span>);  <span class="cmt">// 💀</span>
+    assertThat(user).isPresent();
+}</pre>
+    </div>
+    <div class="comp-card good">
+      <div class="comp-label">✅ Хорошо: Изолированные данные</div>
+      <pre><span class="cmt">// Каждый тест создаёт свои данные
+// @Transactional откатывает их назад</span>
+<span class="ann">@Test</span>
+<span class="ann">@Transactional</span>
+<span class="kw">void</span> <span class="fn">testFindByName</span>() {
+    <span class="kw">var</span> user = <span class="kw">new</span> <span class="type">User</span>();
+    user.setName(<span class="str">"UniqueJob4j"</span>);
+    userRepository.save(user);
+    <span class="cmt">// Ищем то, что сами создали</span>
+    <span class="kw">var</span> found = userRepository
+        .findByName(<span class="str">"UniqueJob4j"</span>);
+    assertThat(found).isPresent();
+} <span class="cmt">// Откат → чисто</span></pre>
+    </div>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-content">
+      <div class="callout-title">Осторожно: @Transactional не работает с async</div>
+      <p>Если в тесте вы тестируете асинхронный код (Kafka listener, @Async методы), откат транзакции через <code>@Transactional</code> не поможет — асинхронный код работает в другом потоке и другой транзакции. Для async тестов используйте явную очистку <code>@AfterEach</code> или уникальные данные через <code>System.nanoTime()</code> в имени.</p>
+    </div>
+  </div>
+
+  <h3>Почему Liquibase, а не ddl-auto</h3>
+
+  <p>В исходном уроке был важный совет, который стоит разобрать подробнее. <code>spring.jpa.hibernate.ddl-auto=create</code> — это ловушка для начинающих. Hibernate создаёт схему исходя из аннотаций JPA, но схема в продакшне создаётся Liquibase-скриптами. Эти две схемы <strong>никогда не будут идентичны</strong>: разные имена индексов, разные constraints, разные дефолты. Тестируя с <code>ddl-auto</code>, вы тестируете несуществующую схему.</p>
+
+  <div class="callout info">
+    <div class="callout-icon">🏭</div>
+    <div class="callout-content">
+      <div class="callout-title">Правило биг теха</div>
+      <p>В продакшне схема управляется Liquibase. Значит, в тестах тоже должна создаваться Liquibase. Используйте <code>spring.jpa.hibernate.ddl-auto=validate</code> — Hibernate только проверит, что схема соответствует entity-классам, но не будет ничего создавать. Если Liquibase настроен правильно, всё поднимется само.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- LESSON 4 -->
+<section class="lesson" id="lesson-4">
+  <div class="lesson-header">
+    <span class="lesson-number">УРОК 04</span>
+    <h2>Kafka + Awaitility: тестирование асинхронного мира</h2>
+  </div>
+  <p class="lesson-intro">Асинхронный код — главная боль при тестировании. Нельзя просто написать send() и сразу проверить результат. Нужно ждать. Но ждать правильно.</p>
+
+  <h3>Почему нельзя просто Thread.sleep()</h3>
+
+  <div class="comparison">
+    <div class="comp-card bad">
+      <div class="comp-label">❌ Антипаттерн: Thread.sleep</div>
+      <pre><span class="ann">@Test</span>
+<span class="kw">void</span> <span class="fn">whenSignup_thenUserSaved</span>() {
+    kafkaTemplate.send(<span class="str">"signup"</span>, user);
+
+    <span class="cmt">// Спим 5 секунд и надеемся</span>
+    Thread.sleep(<span class="num">5000</span>);  <span class="cmt">// 💀
+
+    // Проблемы:
+    // 1. В загруженном CI займёт 30 сек
+    // 2. На быстрой машине — 4 сек лишних
+    // 3. Любое изменение кода → ручная правка таймаута</span>
+    assertThat(userRepository
+        .findByName(user.getName()))
+        .isPresent();
+}</pre>
+    </div>
+    <div class="comp-card good">
+      <div class="comp-label">✅ Правильно: Awaitility</div>
+      <pre><span class="ann">@Test</span>
+<span class="kw">void</span> <span class="fn">whenSignup_thenUserSaved</span>() {
+    kafkaTemplate.send(<span class="str">"signup"</span>, user);
+
+    <span class="cmt">// Проверяет каждые 2 сек, максимум 15 сек
+    // Завершается СРАЗУ как условие выполнено</span>
+    await()
+        .pollInterval(
+            <span class="type">Duration</span>.ofSeconds(<span class="num">2</span>))
+        .atMost(<span class="num">15</span>, SECONDS)
+        .failFast(<span class="str">"Kafka consumer died"</span>,
+            () -&gt; !isConsumerAlive())
+        .untilAsserted(() -&gt;
+            assertThat(userRepository
+                .findByName(user.getName()))
+                .isPresent()
+        );
+}</pre>
+    </div>
+  </div>
+
+  <h3>Полный тест с Kafka и PostgreSQL</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Java · Интеграционный тест</span>
+      <span class="code-filename">UserSignUpEventListenerIT.java</span>
+    </div>
+    <pre><span class="ann">@SpringBootTest</span>(webEnvironment = <span class="type">SpringBootTest</span>.WebEnvironment.RANDOM_PORT)
+<span class="ann">@Testcontainers</span>
+<span class="kw">class</span> <span class="type">UserSignUpEventListenerIT</span> {
+
+    <span class="cmt">// Оба контейнера объявляем static — они делятся между тест-методами
+    // НЕ создаём новые контейнеры в @BeforeEach — это убийца производительности</span>
+    <span class="ann">@Container</span>
+    <span class="kw">static final</span> <span class="type">PostgreSQLContainer</span>&lt;?&gt; postgres =
+        <span class="kw">new</span> <span class="type">PostgreSQLContainer</span>&lt;&gt;(<span class="str">"postgres:16-alpine"</span>);
+
+    <span class="ann">@Container</span>
+    <span class="kw">static final</span> <span class="type">KafkaContainer</span> kafka =
+        <span class="kw">new</span> <span class="type">KafkaContainer</span>(
+            <span class="type">DockerImageName</span>.parse(<span class="str">"apache/kafka:3.8.1"</span>)  <span class="cmt">// актуальная версия 2026</span>
+        ).withKraft();   <span class="cmt">// KRaft mode — ZooKeeper больше не нужен!</span>
+
+    <span class="ann">@DynamicPropertySource</span>
+    <span class="kw">static void</span> <span class="fn">configure</span>(<span class="type">DynamicPropertyRegistry</span> registry) {
+        <span class="cmt">// База данных</span>
+        registry.add(<span class="str">"spring.datasource.url"</span>,      postgres::getJdbcUrl);
+        registry.add(<span class="str">"spring.datasource.username"</span>,  postgres::getUsername);
+        registry.add(<span class="str">"spring.datasource.password"</span>,  postgres::getPassword);
+        <span class="cmt">// Kafka</span>
+        registry.add(<span class="str">"spring.kafka.bootstrap-servers"</span>, kafka::getBootstrapServers);
+        <span class="cmt">// КРИТИЧНО: earliest — читаем сообщения с самого начала
+        // Если "latest" — consumer пропустит сообщение, отправленное ДО его старта
+        // Это самая частая причина flaky тестов с Kafka!</span>
+        registry.add(<span class="str">"spring.kafka.consumer.auto-offset-reset"</span>, () -&gt; <span class="str">"earliest"</span>);
+    }
+
+    <span class="ann">@Autowired</span> <span class="kw">private</span> <span class="type">KafkaTemplate</span>&lt;<span class="type">String</span>, <span class="type">Object</span>&gt; kafkaTemplate;
+    <span class="ann">@Autowired</span> <span class="kw">private</span> <span class="type">UserRepository</span> userRepository;
+
+    <span class="ann">@AfterEach</span>
+    <span class="kw">void</span> <span class="fn">cleanUp</span>() {
+        <span class="cmt">// Очищаем данные после каждого теста
+        // Не полагаемся на то, что следующий тест не столкнётся с нашими данными</span>
+        userRepository.deleteAll();
+    }
+
+    <span class="ann">@Test</span>
+    <span class="ann">@DisplayName</span>(<span class="str">"Kafka listener должен сохранить пользователя в БД"</span>)
+    <span class="kw">void</span> <span class="fn">whenSignupEvent_thenUserPersisted</span>() {
+        <span class="kw">var</span> uniqueName = <span class="str">"user_" + System.nanoTime()</span>;
+        <span class="kw">var</span> user = <span class="kw">new</span> <span class="type">User</span>();
+        user.setName(uniqueName);
+
+        kafkaTemplate.send(<span class="str">"signup"</span>, user);
+
+        await()
+            .pollInterval(<span class="type">Duration</span>.ofSeconds(<span class="num">2</span>))
+            .atMost(<span class="num">15</span>, SECONDS)
+            .untilAsserted(() -&gt; {
+                <span class="kw">var</span> saved = userRepository.findByName(uniqueName);
+                assertThat(saved)
+                    .as(<span class="str">"Пользователь должен быть в БД после обработки события"</span>)
+                    .isPresent();
+            });
+    }
+}</pre>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-icon">🔥</div>
+    <div class="callout-content">
+      <div class="callout-title">auto-offset-reset: earliest vs latest</div>
+      <p>Это самая частая причина мигающих (flaky) тестов с Kafka. Вот что происходит при <code>latest</code>: тест отправляет сообщение → Spring-контекст поднимается и consumer регистрируется → consumer начинает читать с ПОСЛЕДНЕГО оффсета → ваше сообщение уже позади → тест ждёт и падает по таймауту. Всегда используйте <code>earliest</code> в тестах — consumer читает всё с самого начала.</p>
+    </div>
+  </div>
+
+  <h3>KRaft mode: прощай ZooKeeper</h3>
+
+  <p>С Kafka 3.3+ режим KRaft (Kafka Raft Metadata mode) стал стабильным. С Kafka 4.0 ZooKeeper полностью удалён. В 2026 году нет причин запускать ZooKeeper в тестах. <code>.withKraft()</code> делает контейнер проще, быстрее и устойчивее. Старый <code>confluentinc/cp-kafka</code> Image с ZooKeeper — устаревший путь.</p>
+
+  <div class="callout tip">
+    <div class="callout-icon">🚀</div>
+    <div class="callout-content">
+      <div class="callout-title">Лайфхак: Уникальные имена в тестах</div>
+      <p>Всегда добавляйте <code>System.nanoTime()</code> или <code>UUID.randomUUID()</code> к именам тестовых данных. Это защищает от конфликтов, когда несколько тестов работают параллельно или когда предыдущий тест не очистил данные. Это дешевле, чем бороться с непредсказуемыми падениями.</p>
+    </div>
+  </div>
+
+  <h3>Настройка Kafka в application.properties</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">properties</span>
+      <span class="code-filename">src/integrationTest/resources/application-integration.properties</span>
+    </div>
+    <pre><span class="cmt">## Kafka Producer</span>
+spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JsonSerializer
+<span class="cmt">## Добавляем type headers — consumer будет знать, в какой класс десериализовать</span>
+spring.kafka.producer.properties.spring.json.add.type.headers=true
+
+<span class="cmt">## Kafka Consumer</span>
+spring.kafka.consumer.group-id=job4j-integration-test
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+spring.kafka.consumer.value-deserializer=org.springframework.kafka.support.serializer.JsonDeserializer
+<span class="cmt">## Явно перечисляем доверенные пакеты — не используйте *, это дыра в безопасности</span>
+spring.kafka.consumer.properties.spring.json.trusted.packages=ru.job4j.devops.models
+<span class="cmt">## ВАЖНО для тестов — читать с начала</span>
+spring.kafka.consumer.auto-offset-reset=earliest</pre>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- LESSON 5 -->
+<section class="lesson" id="lesson-5">
+  <div class="lesson-header">
+    <span class="lesson-number">УРОК 05</span>
+    <h2>Оптимизация: от 10 минут до 1 минуты</h2>
+  </div>
+  <p class="lesson-intro">Медленные тесты — это не просто неудобство. Это деньги (CI/CD минуты стоят) и замедление фидбека разработчику. Вот три уровня оптимизации.</p>
+
+  <h3>Уровень 1: Singleton через наследование (базовый)</h3>
+
+  <p>Базовый принцип: если разные тест-классы нуждаются в одних и тех же контейнерах, не поднимайте их заново. JVM-процесс у всех один, и статический объект живёт в нём столько, сколько жив процесс.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Java · Базовый класс</span>
+      <span class="code-filename">src/integrationTest/java/config/IntegrationTestBase.java</span>
+    </div>
+    <pre><span class="ann">@SpringBootTest</span>(webEnvironment = RANDOM_PORT)
+<span class="kw">public abstract class</span> <span class="type">IntegrationTestBase</span> {
+
+    <span class="cmt">// static final — ключевые слова!
+    // static → один на весь JVM-процесс, не на класс
+    // final → нельзя случайно переназначить</span>
+    <span class="kw">private static final</span> <span class="type">PostgreSQLContainer</span>&lt;?&gt; POSTGRES =
+        <span class="kw">new</span> <span class="type">PostgreSQLContainer</span>&lt;&gt;(<span class="str">"postgres:16-alpine"</span>);
+
+    <span class="kw">private static final</span> <span class="type">KafkaContainer</span> KAFKA =
+        <span class="kw">new</span> <span class="type">KafkaContainer</span>(<span class="type">DockerImageName</span>.parse(<span class="str">"apache/kafka:3.8.1"</span>))
+            .withKraft();
+
+    <span class="cmt">// static-блок выполняется ОДИН раз при загрузке класса
+    // Все подклассы используют уже поднятые контейнеры</span>
+    <span class="kw">static</span> {
+        POSTGRES.start();
+        KAFKA.start();
+    }
+
+    <span class="ann">@DynamicPropertySource</span>
+    <span class="kw">static void</span> <span class="fn">configureProperties</span>(<span class="type">DynamicPropertyRegistry</span> registry) {
+        registry.add(<span class="str">"spring.datasource.url"</span>,              POSTGRES::getJdbcUrl);
+        registry.add(<span class="str">"spring.datasource.username"</span>,          POSTGRES::getUsername);
+        registry.add(<span class="str">"spring.datasource.password"</span>,          POSTGRES::getPassword);
+        registry.add(<span class="str">"spring.kafka.bootstrap-servers"</span>,      KAFKA::getBootstrapServers);
+        registry.add(<span class="str">"spring.kafka.consumer.auto-offset-reset"</span>, () -&gt; <span class="str">"earliest"</span>);
+    }
+}
+
+<span class="cmt">// Использование — тест ничего не знает о контейнерах,
+// только наследуется от базового класса</span>
+<span class="kw">class</span> <span class="type">UserRepositoryIT</span> <span class="kw">extends</span> <span class="type">IntegrationTestBase</span> {
+    <span class="ann">@Autowired</span> <span class="kw">private</span> <span class="type">UserRepository</span> userRepository;
+    <span class="cmt">// ...только бизнес-тесты, никакого бойлерплейта</span>
+}
+
+<span class="kw">class</span> <span class="type">UserSignUpEventListenerIT</span> <span class="kw">extends</span> <span class="type">IntegrationTestBase</span> {
+    <span class="ann">@Autowired</span> <span class="kw">private</span> <span class="type">KafkaTemplate</span>&lt;<span class="type">String</span>, <span class="type">Object</span>&gt; kafkaTemplate;
+    <span class="cmt">// ...только бизнес-тесты</span>
+}</pre>
+  </div>
+
+  <h3>Уровень 2: withReuse(true) — контейнеры между запусками</h3>
+
+  <p>Самое мощное оружие для локальной разработки. Testcontainers может оставить контейнер живым между запусками тестов — не убивать его после <code>gradle integrationTest</code>, а переиспользовать в следующем запуске.</p>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Java + Properties</span>
+    </div>
+    <pre><span class="cmt">// В коде: добавляем withReuse(true)</span>
+<span class="kw">static final</span> <span class="type">PostgreSQLContainer</span>&lt;?&gt; POSTGRES =
+    <span class="kw">new</span> <span class="type">PostgreSQLContainer</span>&lt;&gt;(<span class="str">"postgres:16-alpine"</span>)
+        .withReuse(<span class="kw">true</span>);  <span class="cmt">// Контейнер остаётся живым после теста</span>
+
+<span class="cmt">// В файле ~/.testcontainers.properties (домашняя директория)
+// Без этого withReuse(true) НЕ работает!</span>
+testcontainers.reuse.enable=true</pre>
+  </div>
+
+  <div class="callout warn">
+    <div class="callout-icon">⚠️</div>
+    <div class="callout-content">
+      <div class="callout-title">withReuse только для локальной разработки</div>
+      <p><code>withReuse(true)</code> — это флаг для локальной машины разработчика. В CI/CD его использовать <strong>нельзя</strong>: там каждый запуск должен быть чистым. Разделяйте это через переменные окружения или используйте разные конфиги. В продакшн CI всегда должны подниматься свежие контейнеры.</p>
+    </div>
+  </div>
+
+  <h3>Уровень 3: Параллельный запуск тестов</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">build.gradle.kts</span>
+    </div>
+    <pre>tasks.register&lt;<span class="type">Test</span>&gt;(<span class="str">"integrationTest"</span>) {
+    <span class="cmt">// Параллельный запуск — JUnit 5 поддерживает из коробки</span>
+    systemProperty(<span class="str">"junit.jupiter.execution.parallel.enabled"</span>, <span class="str">"true"</span>)
+    systemProperty(<span class="str">"junit.jupiter.execution.parallel.mode.default"</span>, <span class="str">"concurrent"</span>)
+    <span class="cmt">// Ограничиваем параллелизм числом CPU - не перегружаем CI-машину</span>
+    maxParallelForks = (Runtime.getRuntime().availableProcessors() / <span class="num">2</span>).coerceAtLeast(<span class="num">1</span>)
+}</pre>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-icon">⚡</div>
+    <div class="callout-content">
+      <div class="callout-title">Параллельность и общие данные</div>
+      <p>Параллельный запуск тестов ломает всё, если ваши тесты пишут в одну таблицу без изоляции. Если тест А пишет запись «Job4j», а тест Б ищет «Job4j» в другом контексте — вы получите нестабильные результаты. Правило: используйте уникальные имена (<code>UUID.randomUUID()</code>) и всегда очищайте за собой в <code>@AfterEach</code>.</p>
+    </div>
+  </div>
+
+  <h3>Сравнение производительности</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">benchmark · типичный проект с 20 IT-тестами</span>
+    </div>
+    <pre><span class="cmt">Подход                               | Время первого запуска | Повторный запуск</span>
+─────────────────────────────────────────────────────────────────────────────
+<span class="kw">Без оптимизаций</span> (new container each) | ~12 мин               | ~12 мин
+<span class="type">static контейнер</span> (singleton в классе)| ~3 мин                | ~3 мин
+<span class="type">singleton + наследование</span>             | ~2 мин                | ~2 мин
+<span class="ann">withReuse(true)</span> локально             | ~2 мин                | ~30 сек  ← магия
+<span class="str">parallel + singleton</span>                 | ~1 мин                | ~25 сек</pre>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- LESSON 6 -->
+<section class="lesson" id="lesson-6">
+  <div class="lesson-header">
+    <span class="lesson-number">УРОК 06</span>
+    <h2>CI/CD: GitHub Actions и GitLab CI</h2>
+  </div>
+  <p class="lesson-intro">Тесты, которые работают только на локальной машине — бесполезны. Настроим пайплайн правильно.</p>
+
+  <h3>GitHub Actions: Docker есть из коробки</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">YAML</span>
+      <span class="code-filename">.github/workflows/ci.yml</span>
+    </div>
+    <pre><span class="prop">name</span>: CI Pipeline
+
+<span class="prop">on</span>:
+  <span class="prop">push</span>:
+    <span class="prop">branches</span>: [main, develop]
+  <span class="prop">pull_request</span>:
+    <span class="prop">branches</span>: [main]
+
+<span class="prop">jobs</span>:
+  <span class="prop">unit-tests</span>:
+    <span class="prop">runs-on</span>: ubuntu-latest    <span class="cmt"># Docker daemon запущен автоматически!</span>
+    <span class="prop">steps</span>:
+      - <span class="prop">uses</span>: actions/checkout@v4
+      - <span class="prop">uses</span>: actions/setup-java@v4
+        <span class="prop">with</span>: { <span class="prop">java-version</span>: <span class="str">'21'</span>, <span class="prop">distribution</span>: <span class="str">'temurin'</span> }
+      - <span class="prop">uses</span>: gradle/actions/setup-gradle@v3
+      - <span class="prop">name</span>: Run Unit Tests
+        <span class="prop">run</span>: ./gradlew test
+
+  <span class="prop">integration-tests</span>:
+    <span class="prop">runs-on</span>: ubuntu-latest
+    <span class="prop">needs</span>: unit-tests    <span class="cmt"># IT запускаются только если unit прошли</span>
+    <span class="prop">steps</span>:
+      - <span class="prop">uses</span>: actions/checkout@v4
+      - <span class="prop">uses</span>: actions/setup-java@v4
+        <span class="prop">with</span>: { <span class="prop">java-version</span>: <span class="str">'21'</span>, <span class="prop">distribution</span>: <span class="str">'temurin'</span> }
+      - <span class="prop">uses</span>: gradle/actions/setup-gradle@v3
+      - <span class="prop">name</span>: Run Integration Tests
+        <span class="prop">run</span>: ./gradlew integrationTest
+        <span class="prop">env</span>:
+          <span class="cmt"># Ryuk — контейнер-уборщик Testcontainers.
+          # В некоторых CI-средах он создаёт проблемы — отключаем.</span>
+          <span class="prop">TESTCONTAINERS_RYUK_DISABLED</span>: <span class="str">"false"</span>
+          <span class="cmt"># Кешируем слои Docker-образов между запусками пайплайна</span>
+      - <span class="prop">name</span>: Upload Test Reports
+        <span class="prop">uses</span>: actions/upload-artifact@v4
+        <span class="prop">if</span>: always()    <span class="cmt"># Сохраняем репорты даже при падении!</span>
+        <span class="prop">with</span>:
+          <span class="prop">name</span>: integration-test-reports
+          <span class="prop">path</span>: build/reports/tests/integrationTest/</pre>
+  </div>
+
+  <h3>GitLab CI: нужен Docker-in-Docker</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">YAML</span>
+      <span class="code-filename">.gitlab-ci.yml</span>
+    </div>
+    <pre><span class="prop">stages</span>:
+  - test
+  - integration
+
+<span class="prop">variables</span>:
+  <span class="prop">GRADLE_OPTS</span>: <span class="str">"-Dorg.gradle.daemon=false"</span>
+
+<span class="prop">unit-test</span>:
+  <span class="prop">stage</span>: test
+  <span class="prop">image</span>: eclipse-temurin:21-jdk
+  <span class="prop">script</span>:
+    - ./gradlew test
+  <span class="prop">artifacts</span>:
+    <span class="prop">reports</span>:
+      <span class="prop">junit</span>: build/test-results/test/*.xml
+
+<span class="prop">integration-test</span>:
+  <span class="prop">stage</span>: integration
+  <span class="prop">image</span>: eclipse-temurin:21-jdk
+  <span class="cmt"># DinD (Docker-in-Docker) сервис — он предоставляет Docker daemon</span>
+  <span class="prop">services</span>:
+    - <span class="prop">name</span>: docker:27-dind
+      <span class="prop">alias</span>: docker
+      <span class="prop">variables</span>:
+        <span class="prop">DOCKER_TLS_CERTDIR</span>: <span class="str">""</span>   <span class="cmt"># Отключаем TLS для простоты</span>
+  <span class="prop">variables</span>:
+    <span class="prop">DOCKER_HOST</span>: <span class="str">"tcp://docker:2375"</span>   <span class="cmt"># Указываем Testcontainers где docker daemon</span>
+    <span class="prop">DOCKER_TLS_CERTDIR</span>: <span class="str">""</span>
+    <span class="prop">TESTCONTAINERS_HOST_OVERRIDE</span>: <span class="str">"docker"</span>
+  <span class="prop">script</span>:
+    - ./gradlew integrationTest
+  <span class="prop">artifacts</span>:
+    <span class="prop">when</span>: always
+    <span class="prop">reports</span>:
+      <span class="prop">junit</span>: build/test-results/integrationTest/*.xml</pre>
+  </div>
+
+  <div class="callout danger">
+    <div class="callout-icon">💣</div>
+    <div class="callout-content">
+      <div class="callout-title">Главная ловушка GitLab CI + Testcontainers</div>
+      <p>Testcontainers пытается подключиться к Docker через unix socket <code>/var/run/docker.sock</code>. В GitLab DinD socket доступен по TCP. Необходимо явно выставить <code>DOCKER_HOST=tcp://docker:2375</code> и <code>TESTCONTAINERS_HOST_OVERRIDE=docker</code>. Без второй переменной Testcontainers правильно подключится к Docker, но будет думать, что контейнеры доступны на <code>localhost</code>, а не на хосте <code>docker</code> — и тесты упадут с Connection refused.</p>
+    </div>
+  </div>
+
+  <div class="callout tip">
+    <div class="callout-icon">💡</div>
+    <div class="callout-content">
+      <div class="callout-title">Лайфхак: Кешируем Docker образы в CI</div>
+      <p>Каждый запуск CI заново скачивает <code>postgres:16-alpine</code> (393MB) и <code>apache/kafka:3.8.1</code> (400MB). За месяц это гигабайты трафика и минуты потерянного времени. В GitHub Actions используйте <code>actions/cache</code> для кеширования <code>~/.docker</code>. В GitLab — настройте Docker layer caching через registry зеркало. Экономия: 1-2 минуты на каждый запуск.</p>
+    </div>
+  </div>
+</section>
+
+<hr class="divider">
+
+<!-- LESSON 7 -->
+<section class="lesson" id="lesson-7">
+  <div class="lesson-header">
+    <span class="lesson-number">УРОК 07</span>
+    <h2>Spring Boot 3.1+: @ServiceConnection и новый подход</h2>
+  </div>
+  <p class="lesson-intro">В Spring Boot 3.1 появилась революционная фича — @ServiceConnection. Она полностью убирает бойлерплейт с @DynamicPropertySource. В 2026 году это стандарт.</p>
+
+  <div class="tags">
+    <span class="tag new">Spring Boot 3.1+</span>
+    <span class="tag new">@ServiceConnection</span>
+    <span class="tag new">@ImportTestcontainers</span>
+  </div>
+
+  <h3>Старый путь vs Новый путь</h3>
+
+  <div class="comparison">
+    <div class="comp-card bad">
+      <div class="comp-label">📦 До Spring Boot 3.1</div>
+      <pre><span class="cmt">// Много бойлерплейта</span>
+<span class="ann">@Container</span>
+<span class="kw">static</span> <span class="type">PostgreSQLContainer</span>&lt;?&gt; postgres =
+    <span class="kw">new</span> <span class="type">PostgreSQLContainer</span>&lt;&gt;(<span class="str">"postgres:16-alpine"</span>);
+
+<span class="ann">@DynamicPropertySource</span>
+<span class="kw">static void</span> <span class="fn">props</span>(<span class="type">DynamicPropertyRegistry</span> r) {
+    r.add(<span class="str">"spring.datasource.url"</span>,
+          postgres::getJdbcUrl);
+    r.add(<span class="str">"spring.datasource.username"</span>,
+          postgres::getUsername);
+    r.add(<span class="str">"spring.datasource.password"</span>,
+          postgres::getPassword);
+    <span class="cmt">// + ещё 10 строк для Kafka...</span>
+}</pre>
+    </div>
+    <div class="comp-card good">
+      <div class="comp-label">✨ Spring Boot 3.1+</div>
+      <pre><span class="cmt">// Никакого бойлерплейта!
+// @ServiceConnection сам настраивает DataSource,
+// KafkaTemplate и всё остальное</span>
+<span class="ann">@Container</span>
+<span class="ann">@ServiceConnection</span>
+<span class="kw">static</span> <span class="type">PostgreSQLContainer</span>&lt;?&gt; postgres =
+    <span class="kw">new</span> <span class="type">PostgreSQLContainer</span>&lt;&gt;(
+        <span class="str">"postgres:16-alpine"</span>
+    );
+
+<span class="ann">@Container</span>
+<span class="ann">@ServiceConnection</span>
+<span class="kw">static</span> <span class="type">KafkaContainer</span> kafka =
+    <span class="kw">new</span> <span class="type">KafkaContainer</span>(
+        <span class="type">DockerImageName</span>.parse(
+            <span class="str">"apache/kafka:3.8.1"</span>)
+    );
+<span class="cmt">// Готово. Всё.</span></pre>
+    </div>
+  </div>
+
+  <h3>@ImportTestcontainers: вынесите конфигурацию в отдельный класс</h3>
+
+  <div class="code-block">
+    <div class="code-header">
+      <span class="code-lang">Java · Spring Boot 3.1+</span>
+    </div>
+    <pre><span class="cmt">// 1. Выделяем конфигурацию в интерфейс</span>
+<span class="kw">public interface</span> <span class="type">TestcontainersConfiguration</span> {
+
+    <span class="ann">@Container</span>
+    <span class="ann">@ServiceConnection</span>
+    <span class="type">PostgreSQLContainer</span>&lt;?&gt; <span class="prop">POSTGRES</span> =
+        <span class="kw">new</span> <span class="type">PostgreSQLContainer</span>&lt;&gt;(<span class="str">"postgres:16-alpine"</span>);
+
+    <span class="ann">@Container</span>
+    <span class="ann">@ServiceConnection</span>
+    <span class="type">KafkaContainer</span> <span class="prop">KAFKA</span> =
+        <span class="kw">new</span> <span class="type">KafkaContainer</span>(<span class="type">DockerImageName</span>.parse(<span class="str">"apache/kafka:3.8.1"</span>))
+            .withKraft();
+}
+
+<span class="cmt">// 2. Используем в тестах через @ImportTestcontainers</span>
+<span class="ann">@SpringBootTest</span>
+<span class="ann">@ImportTestcontainers</span>(<span class="type">TestcontainersConfiguration</span>.<span class="kw">class</span>)
+<span class="kw">class</span> <span class="type">UserRepositoryIT</span> {
+    <span class="cmt">// Никакого кода для контейнеров! Только бизнес-логика теста.</span>
+    <span class="ann">@Autowired</span> <span class="kw">private</span> <span class="type">UserRepository</span> userRepository;
+}
+
+<span class="ann">@SpringBootTest</span>
+<span class="ann">@ImportTestcontainers</span>(<span class="type">TestcontainersConfiguration</span>.<span class="kw">class</span>)
+<span class="kw">class</span> <span class="type">UserSignUpEventListenerIT</span> {
+    <span class="ann">@Autowired</span> <span class="kw">private</span> <span class="type">KafkaTemplate</span>&lt;<span class="type">String</span>, <span class="type">Object</span>&gt; kafkaTemplate;
+}</pre>
+  </div>
+
+  <div class="callout lead">
+    <div class="callout-icon">👨‍💻</div>
+    <div class="callout-content">
+      <div class="callout-title">Рекомендация от тех лида</div>
+      <p>Если вы на Spring Boot 3.1+ (а в 2026 году должны быть как минимум на 3.2), используйте <code>@ServiceConnection</code> — это официальный путь. Подход с <code>@DynamicPropertySource</code> остаётся рабочим, но он многословен. <code>@ServiceConnection</code> поддерживается для PostgreSQL, MySQL, MongoDB, Redis, Kafka, RabbitMQ и многих других — проверьте документацию Spring Boot для полного списка.</p>
+    </div>
+  </div>
+
+  <h3>Финальный чеклист: что проверить перед релизом</h3>
+
+  <ul class="checklist">
+    <li>
+      <span class="check-icon">✅</span>
+      <span>Используем BOM для Testcontainers, а не указываем версии поштучно</span>
+    </li>
+    <li>
+      <span class="check-icon">✅</span>
+      <span>Интеграционные тесты находятся в <code>src/integrationTest/</code>, не смешаны с unit</span>
+    </li>
+    <li>
+      <span class="check-icon">✅</span>
+      <span>Контейнеры объявлены как <code>static final</code> — один на класс, не на тест-метод</span>
+    </li>
+    <li>
+      <span class="check-icon">✅</span>
+      <span>Kafka consumer использует <code>auto-offset-reset=earliest</code> в тестах</span>
+    </li>
+    <li>
+      <span class="check-icon">✅</span>
+      <span>Миграции через Liquibase/Flyway, никакого <code>ddl-auto=create</code></span>
+    </li>
+    <li>
+      <span class="check-icon">✅</span>
+      <span>Тестовые данные изолированы: используем <code>UUID/nanoTime()</code> или <code>@Transactional</code></span>
+    </li>
+    <li>
+      <span class="check-icon">✅</span>
+      <span>Async тесты используют Awaitility, не <code>Thread.sleep()</code></span>
+    </li>
+    <li>
+      <span class="check-icon">✅</span>
+      <span>CI/CD настроен: unit тесты быстро, IT тесты отдельным этапом</span>
+    </li>
+    <li>
+      <span class="check-icon">✅</span>
+      <span>Test reports сохраняются в артефакты CI даже при падении (<code>if: always()</code>)</span>
+    </li>
+    <li>
+      <span class="check-icon">✅</span>
+      <span>На Spring Boot 3.1+ мигрируем на <code>@ServiceConnection</code></span>
+    </li>
+  </ul>
+
+</section>
+
+</main>
+
+<footer>
+  <p style="color:#64748b;font-size:13px">Testcontainers 2026 · Tech Lead Edition · Написано с опытом, а не по документации</p>
+  <p style="margin-top:8px;color:#334155;font-size:12px">Актуально для Spring Boot 3.4 · Testcontainers 1.21 · Java 21 · Gradle 8.x</p>
+</footer>
+
+</body>
+</html>

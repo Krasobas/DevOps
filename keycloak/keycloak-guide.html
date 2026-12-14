@@ -1,0 +1,1983 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Keycloak: Протокол и Продакшн — krasobas.com</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root {
+  --bg: #0d0f12;
+  --bg1: #13161b;
+  --bg2: #1a1e25;
+  --bg3: #222730;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text: #e2e4e9;
+  --text2: #8b90a0;
+  --text3: #555c6e;
+  --accent: #5b8af0;
+  --accent2: #7c6af5;
+  --teal: #3ecfb2;
+  --amber: #f0a040;
+  --coral: #f06060;
+  --green: #4caf82;
+  --mono: 'JetBrains Mono', monospace;
+  --sans: 'Manrope', sans-serif;
+}
+
+* { margin:0; padding:0; box-sizing:border-box; }
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--sans);
+  font-size: 15px;
+  line-height: 1.75;
+}
+
+.layout {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── SIDEBAR ── */
+nav {
+  width: 260px;
+  flex-shrink: 0;
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  overflow-y: auto;
+  background: var(--bg1);
+  border-right: 1px solid var(--border);
+  padding: 28px 0 40px;
+}
+
+.nav-logo {
+  padding: 0 20px 20px;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 16px;
+}
+
+.nav-logo span {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text3);
+}
+
+.nav-logo strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text);
+  margin-top: 4px;
+}
+
+.nav-section {
+  padding: 6px 20px 2px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--text3);
+  margin-top: 16px;
+}
+
+nav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 20px;
+  font-size: 13px;
+  color: var(--text2);
+  text-decoration: none;
+  border-left: 2px solid transparent;
+  transition: all .15s;
+}
+
+nav a:hover { color: var(--text); background: var(--bg2); }
+nav a.active { color: var(--accent); border-left-color: var(--accent); background: rgba(91,138,240,.06); }
+
+nav .dot {
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--text3);
+  flex-shrink: 0;
+}
+
+/* ── MAIN ── */
+main {
+  flex: 1;
+  min-width: 0;
+  max-width: 860px;
+  padding: 48px 56px 120px;
+}
+
+/* ── HERO ── */
+.hero {
+  margin-bottom: 64px;
+  padding-bottom: 48px;
+  border-bottom: 1px solid var(--border);
+}
+
+.hero-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: rgba(91,138,240,.1);
+  border: 1px solid rgba(91,138,240,.25);
+  border-radius: 20px;
+  padding: 4px 12px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--accent);
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  margin-bottom: 20px;
+}
+
+.hero h1 {
+  font-size: 38px;
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -.02em;
+  margin-bottom: 16px;
+}
+
+.hero h1 em {
+  font-style: normal;
+  background: linear-gradient(135deg, var(--accent), var(--teal));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.hero p {
+  color: var(--text2);
+  font-size: 16px;
+  max-width: 600px;
+  line-height: 1.7;
+}
+
+.meta-row {
+  display: flex;
+  gap: 24px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.meta-item {
+  font-size: 12px;
+  color: var(--text3);
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.meta-item strong { color: var(--text2); font-weight: 600; }
+
+/* ── TYPOGRAPHY ── */
+h2 {
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -.02em;
+  margin: 56px 0 16px;
+  padding-top: 8px;
+  color: var(--text);
+}
+
+h2 .num {
+  display: inline-block;
+  width: 28px;
+  height: 28px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  border-radius: 6px;
+  text-align: center;
+  line-height: 28px;
+  margin-right: 10px;
+  vertical-align: middle;
+  flex-shrink: 0;
+}
+
+h3 {
+  font-size: 17px;
+  font-weight: 700;
+  margin: 28px 0 10px;
+  color: var(--text);
+}
+
+p { margin-bottom: 14px; color: var(--text2); }
+p strong { color: var(--text); font-weight: 600; }
+
+ul, ol {
+  margin: 0 0 16px 20px;
+  color: var(--text2);
+}
+
+li { margin-bottom: 5px; }
+li strong { color: var(--text); }
+
+/* ── CALLOUTS ── */
+.callout {
+  border-radius: 8px;
+  padding: 14px 18px;
+  margin: 20px 0;
+  font-size: 14px;
+  line-height: 1.65;
+  border-left: 3px solid;
+}
+
+.callout-info {
+  background: rgba(91,138,240,.07);
+  border-color: var(--accent);
+  color: #b8cbff;
+}
+
+.callout-warn {
+  background: rgba(240,160,64,.07);
+  border-color: var(--amber);
+  color: #f0c090;
+}
+
+.callout-tip {
+  background: rgba(62,207,178,.07);
+  border-color: var(--teal);
+  color: #90dfcf;
+}
+
+.callout-danger {
+  background: rgba(240,96,96,.07);
+  border-color: var(--coral);
+  color: #f0b0b0;
+}
+
+.callout strong { font-weight: 700; }
+
+/* ── CODE ── */
+pre {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px;
+  overflow-x: auto;
+  margin: 16px 0 24px;
+  position: relative;
+}
+
+pre code {
+  font-family: var(--mono);
+  font-size: 12.5px;
+  line-height: 1.7;
+  color: #c9d1e8;
+}
+
+.code-label {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: var(--text3);
+  font-family: var(--mono);
+}
+
+/* syntax highlighting */
+.kw { color: #c98fff; }
+.str { color: #7dd3a8; }
+.cmt { color: #545f7a; font-style: italic; }
+.num { color: var(--amber); }
+.key { color: #7eb8f7; }
+.tag { color: var(--coral); }
+.val { color: #7dd3a8; }
+.hl { background: rgba(91,138,240,.12); border-radius: 3px; }
+
+/* ── DIAGRAMS ── */
+.diagram-wrap {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 24px;
+  margin: 20px 0 28px;
+  overflow-x: auto;
+}
+
+.diagram-wrap svg {
+  display: block;
+  margin: 0 auto;
+}
+
+/* SVG diagram styles */
+.d-box { fill: var(--bg3); stroke: var(--border2); stroke-width: .8; }
+.d-box-teal { fill: rgba(62,207,178,.1); stroke: rgba(62,207,178,.35); stroke-width: .8; }
+.d-box-blue { fill: rgba(91,138,240,.1); stroke: rgba(91,138,240,.35); stroke-width: .8; }
+.d-box-purple { fill: rgba(124,106,245,.1); stroke: rgba(124,106,245,.35); stroke-width: .8; }
+.d-box-amber { fill: rgba(240,160,64,.1); stroke: rgba(240,160,64,.35); stroke-width: .8; }
+.d-box-coral { fill: rgba(240,96,96,.1); stroke: rgba(240,96,96,.35); stroke-width: .8; }
+.d-box-green { fill: rgba(76,175,130,.1); stroke: rgba(76,175,130,.35); stroke-width: .8; }
+
+.d-title { font-family: var(--sans); font-size: 13px; font-weight: 700; fill: var(--text); }
+.d-sub { font-family: var(--sans); font-size: 11px; font-weight: 400; fill: var(--text2); }
+.d-small { font-family: var(--mono); font-size: 10.5px; fill: var(--text2); }
+.d-code { font-family: var(--mono); font-size: 10.5px; fill: #7eb8f7; }
+.d-label { font-family: var(--sans); font-size: 11px; fill: var(--text3); }
+.d-step { font-family: var(--sans); font-size: 11px; font-weight: 600; fill: var(--text); }
+.d-arrow { stroke: rgba(255,255,255,.25); stroke-width: 1; fill: none; }
+.d-arrow-color { stroke-width: 1.2; fill: none; }
+.d-dashed { stroke-dasharray: 5 3; }
+.d-section { fill: rgba(255,255,255,.03); stroke: var(--border); stroke-width: .6; stroke-dasharray: 4 3; }
+
+/* ── TABLE ── */
+table {
+  width: 100%;
+  border-collapse: collapse;
+  margin: 16px 0 24px;
+  font-size: 13.5px;
+}
+
+th {
+  text-align: left;
+  padding: 10px 14px;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  color: var(--text3);
+  border-bottom: 1px solid var(--border2);
+}
+
+td {
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text2);
+}
+
+td:first-child { font-weight: 600; color: var(--text); }
+td code, th code { font-family: var(--mono); font-size: 11.5px; color: var(--accent); background: rgba(91,138,240,.1); padding: 1px 5px; border-radius: 4px; }
+
+tr:hover td { background: rgba(255,255,255,.02); }
+
+/* ── STEP BADGES ── */
+.step-badge {
+  display: inline-block;
+  background: var(--accent);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 10px;
+  margin-right: 6px;
+  font-family: var(--mono);
+}
+
+/* ── DEPRECATED TAG ── */
+.dep {
+  display: inline-block;
+  background: rgba(240,96,96,.15);
+  color: var(--coral);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  margin-left: 4px;
+}
+
+.new-tag {
+  display: inline-block;
+  background: rgba(76,175,130,.15);
+  color: var(--green);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 7px;
+  border-radius: 4px;
+  font-family: var(--mono);
+  margin-left: 4px;
+}
+
+/* ── SECTION DIVIDER ── */
+.divider {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 60px 0;
+}
+
+/* ── TOC ── */
+.toc {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 24px;
+  margin-bottom: 48px;
+}
+
+.toc h4 { font-size: 11px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--text3); margin-bottom: 12px; }
+.toc ol { margin-left: 16px; }
+.toc li { margin-bottom: 4px; }
+.toc a { color: var(--text2); text-decoration: none; font-size: 13.5px; transition: color .15s; }
+.toc a:hover { color: var(--accent); }
+.toc .toc-sub { font-size: 12.5px; color: var(--text3); margin-left: 20px; }
+
+/* scrollbar */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg1); }
+::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 3px; }
+
+/* inline code */
+code:not(pre code) { font-family: var(--mono); font-size: 12px; background: rgba(91,138,240,.1); color: #b8cbff; padding: 1px 5px; border-radius: 4px; }
+
+/* architecture grid */
+.arch-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 16px 0 24px;
+}
+
+.arch-card {
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 14px 16px;
+}
+
+.arch-card .ac-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.arch-card .ac-sub {
+  font-size: 12px;
+  color: var(--text2);
+}
+
+.arch-card.blue { border-left: 3px solid var(--accent); }
+.arch-card.teal { border-left: 3px solid var(--teal); }
+.arch-card.purple { border-left: 3px solid var(--accent2); }
+.arch-card.amber { border-left: 3px solid var(--amber); }
+
+</style>
+</head>
+<body>
+
+<div class="layout">
+
+<!-- ===== SIDEBAR ===== -->
+<nav>
+  <div class="nav-logo">
+    <span>krasobas.com / infra</span>
+    <strong>Keycloak SSO Guide</strong>
+  </div>
+
+  <div class="nav-section">Часть I — Протокол</div>
+  <a href="#actors"><span class="dot"></span>Четыре участника</a>
+  <a href="#flow"><span class="dot"></span>Authorization Code Flow</a>
+  <a href="#jwt"><span class="dot"></span>Анатомия JWT</a>
+  <a href="#pkce"><span class="dot"></span>PKCE — зачем нужен</a>
+  <a href="#oauth-vs-oidc"><span class="dot"></span>OAuth2 vs OIDC</a>
+  <a href="#tokens"><span class="dot"></span>Три токена</a>
+
+  <div class="nav-section">Часть II — Инфраструктура</div>
+  <a href="#arch"><span class="dot"></span>Архитектура</a>
+  <a href="#kc26"><span class="dot"></span>Keycloak 26 — изменения</a>
+  <a href="#db"><span class="dot"></span>База данных</a>
+  <a href="#compose"><span class="dot"></span>Docker Compose</a>
+  <a href="#traefik"><span class="dot"></span>Traefik роутинг</a>
+  <a href="#oauth2proxy"><span class="dot"></span>oauth2-proxy</a>
+  <a href="#realm"><span class="dot"></span>Realm и Clients</a>
+  <a href="#grafana"><span class="dot"></span>Grafana</a>
+  <a href="#jenkins"><span class="dot"></span>Jenkins</a>
+  <a href="#nexus"><span class="dot"></span>Nexus</a>
+  <a href="#spring"><span class="dot"></span>Java / Spring</a>
+  <a href="#errors"><span class="dot"></span>Диагностика ошибок</a>
+
+  <div class="nav-section">Часть III — Автоматизация</div>
+  <a href="#philosophy"><span class="dot"></span>Философия "на берегу"</a>
+  <a href="#kc-dockerfile"><span class="dot"></span>Keycloak Dockerfile</a>
+  <a href="#realm-json"><span class="dot"></span>realm-infra.json</a>
+  <a href="#makefile"><span class="dot"></span>Makefile — новые таргеты</a>
+  <a href="#secrets"><span class="dot"></span>Генерация секретов</a>
+  <a href="#migration"><span class="dot"></span>Миграция и бэкап</a>
+</nav>
+
+<!-- ===== MAIN ===== -->
+<main>
+
+  <!-- HERO -->
+  <div class="hero">
+    <div class="hero-badge">Production Ready · Апрель 2026</div>
+    <h1>Keycloak SSO<br>от протокола до<br><em>продакшн-инфраструктуры</em></h1>
+    <p>Полный разбор: как работает OAuth2/OIDC под капотом, и как поднять Keycloak 26 за Traefik с oauth2-proxy, защитить Grafana, Jenkins, Nexus и Java API.</p>
+    <div class="meta-row">
+      <div class="meta-item">🔑 <strong>Keycloak 26.x</strong></div>
+      <div class="meta-item">⚡ <strong>Traefik v3.3</strong></div>
+      <div class="meta-item">🔄 <strong>oauth2-proxy</strong></div>
+      <div class="meta-item">🐘 <strong>PostgreSQL 16</strong></div>
+    </div>
+  </div>
+
+  <!-- TOC -->
+  <div class="toc">
+    <h4>Содержание</h4>
+    <ol>
+      <li><a href="#actors">Часть I — Как работает OAuth2/OIDC</a>
+        <div class="toc-sub"><a href="#actors">Четыре участника</a> · <a href="#flow">Authorization Code Flow</a> · <a href="#jwt">JWT</a> · <a href="#pkce">PKCE</a> · <a href="#oauth-vs-oidc">OAuth2 vs OIDC</a></div>
+      </li>
+      <li><a href="#arch">Часть II — Инфраструктура</a>
+        <div class="toc-sub"><a href="#kc26">Keycloak 26</a> · <a href="#compose">Compose</a> · <a href="#oauth2proxy">oauth2-proxy</a> · <a href="#realm">Realm</a> · <a href="#grafana">Grafana</a> · <a href="#jenkins">Jenkins</a> · <a href="#nexus">Nexus</a> · <a href="#spring">Spring</a></div>
+      </li>
+    </ol>
+  </div>
+
+  <!-- ============================== -->
+  <!-- ЧАСТЬ I — ПРОТОКОЛ             -->
+  <!-- ============================== -->
+
+  <h2 id="actors"><span class="num">1</span>Четыре участника OAuth2</h2>
+
+  <p>Перед тем как смотреть на схемы — важно понять <strong>проблему</strong>, которую OAuth2 решает. До его появления единственный способ дать приложению доступ к твоим данным в другом сервисе — это передать логин и пароль напрямую. Приложение знает твой пароль → полный доступ навсегда → нельзя отозвать конкретное приложение не меняя пароль везде.</p>
+
+  <p><strong>OAuth2 решает это</strong>: дать приложению доступ к ресурсу от твоего имени, <em>не раскрывая пароль</em>. Ключ — доверенная третья сторона (Keycloak), которая управляет всем.</p>
+
+  <div class="diagram-wrap">
+    <svg width="100%" viewBox="0 0 760 280" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(255,255,255,.3)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="ab" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(91,138,240,.5)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Resource Owner -->
+      <rect x="30" y="90" width="150" height="80" rx="8" class="d-box"/>
+      <text x="105" y="124" text-anchor="middle" class="d-title">Resource Owner</text>
+      <text x="105" y="145" text-anchor="middle" class="d-sub">Пользователь — ты</text>
+      <text x="105" y="160" text-anchor="middle" class="d-label">владеет данными</text>
+
+      <!-- Client -->
+      <rect x="250" y="30" width="160" height="80" rx="8" class="d-box-teal"/>
+      <text x="330" y="64" text-anchor="middle" class="d-title">Client</text>
+      <text x="330" y="82" text-anchor="middle" class="d-sub">Твоё приложение</text>
+      <text x="330" y="97" text-anchor="middle" class="d-label">Jenkins, Grafana, API…</text>
+
+      <!-- Authorization Server -->
+      <rect x="250" y="175" width="160" height="80" rx="8" class="d-box-purple"/>
+      <text x="330" y="206" text-anchor="middle" class="d-title">Authorization Server</text>
+      <text x="330" y="224" text-anchor="middle" class="d-sub">Keycloak</text>
+      <text x="330" y="239" text-anchor="middle" class="d-label">выдаёт токены</text>
+
+      <!-- Resource Server -->
+      <rect x="560" y="90" width="160" height="80" rx="8" class="d-box-amber"/>
+      <text x="640" y="124" text-anchor="middle" class="d-title">Resource Server</text>
+      <text x="640" y="142" text-anchor="middle" class="d-sub">API / сервис</text>
+      <text x="640" y="157" text-anchor="middle" class="d-label">проверяет токен</text>
+
+      <!-- владеет -->
+      <line x1="182" y1="118" x2="248" y2="86" stroke="rgba(255,255,255,.2)" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a)"/>
+      <text x="195" y="96" class="d-label">владеет</text>
+
+      <!-- доверяет -->
+      <line x1="182" y1="152" x2="248" y2="190" stroke="rgba(255,255,255,.2)" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#a)"/>
+      <text x="175" y="180" class="d-label">доверяет</text>
+
+      <!-- запрашивает токен -->
+      <line x1="330" y1="112" x2="330" y2="173" stroke="rgba(91,138,240,.4)" stroke-width="1.2" marker-end="url(#ab)"/>
+      <text x="340" y="147" class="d-label">запрос токена</text>
+
+      <!-- выдаёт -->
+      <path d="M412 215 Q500 215 500 155 Q500 125 558 120" stroke="rgba(124,106,245,.4)" stroke-width="1.2" fill="none" marker-end="url(#ab)"/>
+      <text x="486" y="210" class="d-label">выдаёт</text>
+
+      <!-- предъявляет -->
+      <path d="M412 70 Q500 70 500 120 Q500 140 558 140" stroke="rgba(62,207,178,.35)" stroke-width="1.2" fill="none" marker-end="url(#ab)"/>
+      <text x="460" y="65" class="d-label">предъявляет</text>
+    </svg>
+  </div>
+
+  <div class="callout callout-info">
+    <strong>Ключевая идея разделения Resource Server и Authorization Server:</strong> сервис с данными вообще не знает твой пароль и никогда с ним не работает. Он умеет только проверить токен. Даже если сервис взломан — пароли не утекают.
+  </div>
+
+  <table>
+    <tr><th>Роль</th><th>В твоей инфраструктуре</th><th>Что делает</th></tr>
+    <tr><td>Resource Owner</td><td>Ты / твои коллеги</td><td>Владеет данными, даёт согласие</td></tr>
+    <tr><td>Client</td><td>Grafana, Jenkins, твой Go-сервис</td><td>Хочет получить доступ от имени пользователя</td></tr>
+    <tr><td>Authorization Server</td><td>Keycloak</td><td>Аутентифицирует, выдаёт токены</td></tr>
+    <tr><td>Resource Server</td><td>API, защищённые эндпоинты</td><td>Проверяет токен, отдаёт данные</td></tr>
+  </table>
+
+  <!-- ============================== -->
+  <h2 id="flow"><span class="num">2</span>Authorization Code Flow — шаг за шагом</h2>
+
+  <p>Это основной поток для веб-приложений. Понять его — значит понять OAuth2 на 90%. Он кажется сложным из-за количества шагов, но каждый шаг решает конкретную проблему безопасности.</p>
+
+  <div class="diagram-wrap">
+    <svg width="100%" viewBox="0 0 760 760" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="ar2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(91,138,240,.6)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(62,207,178,.5)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Header actors -->
+      <rect x="20" y="16" width="110" height="36" rx="6" class="d-box"/>
+      <text x="75" y="34" text-anchor="middle" class="d-title" font-size="12">Браузер</text>
+
+      <rect x="190" y="16" width="140" height="36" rx="6" class="d-box-teal"/>
+      <text x="260" y="34" text-anchor="middle" class="d-title" font-size="12">Client (App)</text>
+
+      <rect x="420" y="16" width="130" height="36" rx="6" class="d-box-purple"/>
+      <text x="485" y="34" text-anchor="middle" class="d-title" font-size="12">Keycloak</text>
+
+      <rect x="630" y="16" width="100" height="36" rx="6" class="d-box-amber"/>
+      <text x="680" y="34" text-anchor="middle" class="d-title" font-size="12">API</text>
+
+      <!-- Lifelines -->
+      <line x1="75" y1="52" x2="75" y2="748" stroke="rgba(255,255,255,.07)" stroke-width="1" stroke-dasharray="3 3"/>
+      <line x1="260" y1="52" x2="260" y2="748" stroke="rgba(255,255,255,.07)" stroke-width="1" stroke-dasharray="3 3"/>
+      <line x1="485" y1="52" x2="485" y2="748" stroke="rgba(255,255,255,.07)" stroke-width="1" stroke-dasharray="3 3"/>
+      <line x1="680" y1="52" x2="680" y2="748" stroke="rgba(255,255,255,.07)" stroke-width="1" stroke-dasharray="3 3"/>
+
+      <!-- Step 1 -->
+      <rect x="8" y="64" width="736" height="22" rx="3" fill="rgba(255,255,255,.03)"/>
+      <text x="380" y="75" text-anchor="middle" class="d-label" font-size="10.5">① Пользователь открывает защищённую страницу</text>
+      <line x1="75" y1="100" x2="250" y2="100" stroke="rgba(255,255,255,.3)" stroke-width="1" marker-end="url(#ar)"/>
+      <text x="163" y="95" text-anchor="middle" class="d-label">GET /dashboard</text>
+
+      <!-- Step 2 -->
+      <rect x="8" y="114" width="736" height="22" rx="3" fill="rgba(255,255,255,.03)"/>
+      <text x="380" y="125" text-anchor="middle" class="d-label" font-size="10.5">② App видит: нет сессии → строит redirect URL с параметрами</text>
+      <line x1="260" y1="148" x2="85" y2="148" stroke="rgba(91,138,240,.4)" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#ar2)"/>
+      <text x="163" y="143" text-anchor="middle" class="d-code" font-size="10">302 → /auth?client_id=app&amp;scope=openid…</text>
+
+      <!-- Step 3 label -->
+      <rect x="8" y="162" width="736" height="32" rx="3" fill="rgba(255,255,255,.03)"/>
+      <text x="380" y="173" text-anchor="middle" class="d-label" font-size="10.5">③ URL содержит: client_id, redirect_uri, scope=openid, state (CSRF-защита), code_challenge (PKCE)</text>
+      <text x="380" y="187" text-anchor="middle" class="d-label" font-size="10">(браузер делает GET на Keycloak)</text>
+
+      <line x1="75" y1="208" x2="475" y2="208" stroke="rgba(255,255,255,.3)" stroke-width="1" marker-end="url(#ar)"/>
+      <text x="275" y="202" text-anchor="middle" class="d-code" font-size="10">GET /auth?client_id=app&amp;scope=openid&amp;state=…</text>
+
+      <!-- Step 4 -->
+      <rect x="8" y="220" width="736" height="20" rx="3" fill="rgba(255,255,255,.03)"/>
+      <text x="380" y="230" text-anchor="middle" class="d-label" font-size="10.5">④ Keycloak показывает форму логина</text>
+      <line x1="485" y1="252" x2="85" y2="252" stroke="rgba(124,106,245,.4)" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+      <text x="280" y="247" text-anchor="middle" class="d-code" font-size="10">200 HTML — login page</text>
+
+      <line x1="75" y1="275" x2="475" y2="275" stroke="rgba(255,255,255,.3)" stroke-width="1" marker-end="url(#ar)"/>
+      <text x="275" y="270" text-anchor="middle" class="d-code" font-size="10">POST /login { username, password }</text>
+
+      <!-- Step 5 -->
+      <rect x="8" y="288" width="736" height="22" rx="3" fill="rgba(255,255,255,.03)"/>
+      <text x="380" y="299" text-anchor="middle" class="d-label" font-size="10.5">⑤ Keycloak проверяет пользователя → выдаёт одноразовый authorization code (живёт ~10 сек)</text>
+      <line x1="485" y1="322" x2="85" y2="322" stroke="rgba(124,106,245,.4)" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+      <text x="280" y="315" text-anchor="middle" class="d-code" font-size="10">302 → /callback?code=XYZ&amp;state=ABC</text>
+
+      <!-- Step 6 -->
+      <rect x="8" y="335" width="736" height="32" rx="3" fill="rgba(255,255,255,.03)"/>
+      <text x="380" y="345" text-anchor="middle" class="d-label" font-size="10.5">⑥ Браузер идёт на callback приложения. Код виден в URL, но бесполезен без client_secret.</text>
+      <text x="380" y="359" text-anchor="middle" class="d-label" font-size="10">Браузер видит code, но использовать не может — он нужен только серверу</text>
+      <line x1="75" y1="378" x2="250" y2="378" stroke="rgba(255,255,255,.3)" stroke-width="1" marker-end="url(#ar)"/>
+      <text x="163" y="373" text-anchor="middle" class="d-code" font-size="10">GET /callback?code=XYZ</text>
+
+      <!-- Step 7 — KEY -->
+      <rect x="8" y="392" width="736" height="22" rx="3" fill="rgba(62,207,178,.06)"/>
+      <text x="380" y="403" text-anchor="middle" class="d-step" font-size="10.5">⑦ КЛЮЧЕВОЙ ШАГ — App обменивает code на токены server-to-server (без браузера!)</text>
+      <line x1="260" y1="424" x2="475" y2="424" stroke="rgba(62,207,178,.5)" stroke-width="1.2" marker-end="url(#ar3)"/>
+      <text x="368" y="416" text-anchor="middle" class="d-code" font-size="10">POST /token { code, client_secret, code_verifier }</text>
+      <line x1="485" y1="446" x2="270" y2="446" stroke="rgba(62,207,178,.4)" stroke-width="1.2" stroke-dasharray="4 3" marker-end="url(#ar3)"/>
+      <text x="378" y="441" text-anchor="middle" class="d-code" font-size="10">{ access_token, id_token, refresh_token }</text>
+
+      <!-- Step 8 -->
+      <rect x="8" y="460" width="736" height="32" rx="3" fill="rgba(255,255,255,.03)"/>
+      <text x="380" y="471" text-anchor="middle" class="d-label" font-size="10.5">⑧ App создаёт сессию и отдаёт браузеру cookie. Токены остаются на сервере!</text>
+      <text x="380" y="485" text-anchor="middle" class="d-label" font-size="10">Браузер никогда не видит access_token (в server-side flow)</text>
+      <line x1="260" y1="504" x2="85" y2="504" stroke="rgba(91,138,240,.4)" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#ar2)"/>
+      <text x="163" y="499" text-anchor="middle" class="d-code" font-size="10">302 → /dashboard + Set-Cookie: session=…</text>
+
+      <line x1="75" y1="524" x2="250" y2="524" stroke="rgba(255,255,255,.3)" stroke-width="1" marker-end="url(#ar)"/>
+      <text x="163" y="519" text-anchor="middle" class="d-code" font-size="10">GET /dashboard (с cookie)</text>
+
+      <!-- Step 9 -->
+      <rect x="8" y="538" width="736" height="22" rx="3" fill="rgba(255,255,255,.03)"/>
+      <text x="380" y="549" text-anchor="middle" class="d-label" font-size="10.5">⑨ App использует access_token для запросов к API</text>
+      <line x1="260" y1="570" x2="668" y2="570" stroke="rgba(240,160,64,.5)" stroke-width="1.2" marker-end="url(#ar)"/>
+      <text x="464" y="562" text-anchor="middle" class="d-code" font-size="10">GET /api/data — Authorization: Bearer &lt;access_token&gt;</text>
+      <line x1="680" y1="590" x2="272" y2="590" stroke="rgba(240,160,64,.35)" stroke-width="1" stroke-dasharray="4 3" marker-end="url(#ar)"/>
+      <text x="476" y="585" text-anchor="middle" class="d-code" font-size="10">200 OK — данные</text>
+
+      <!-- Step 10 -->
+      <rect x="8" y="604" width="736" height="22" rx="3" fill="rgba(255,255,255,.03)"/>
+      <text x="380" y="615" text-anchor="middle" class="d-label" font-size="10.5">⑩ API проверяет токен локально — без звонка в Keycloak</text>
+      <rect x="400" y="634" width="336" height="60" rx="6" fill="rgba(240,160,64,.05)" stroke="rgba(240,160,64,.15)" stroke-width=".8"/>
+      <text x="568" y="656" text-anchor="middle" class="d-label" font-size="10">1. Берёт публичный ключ с Keycloak /certs (кэширует)</text>
+      <text x="568" y="672" text-anchor="middle" class="d-label" font-size="10">2. Математически проверяет подпись JWT</text>
+      <text x="568" y="688" text-anchor="middle" class="d-label" font-size="10">3. Смотрит exp, iss, aud — и пускает или нет</text>
+    </svg>
+  </div>
+
+  <h3>Почему именно такой поток?</h3>
+
+  <p><strong>Почему code, а не сразу токен?</strong> Браузер — ненадёжная среда. URL виден в истории, логах прокси, заголовке Referer. Если бы Keycloak редиректил с токеном в URL — токен утёк бы в десяток мест. <code>code</code> — одноразовый, живёт 10 секунд, бесполезен без <code>client_secret</code>. Это и есть Authorization Code Flow в отличие от устаревшего Implicit Flow (где токен шёл прямо в URL).</p>
+
+  <p><strong>Шаг ⑦ — самое главное.</strong> Обмен code→token происходит server-to-server, мимо браузера. Это back channel — браузер видит только <code>code</code> в URL, но к моменту как он успевает что-то сделать, сервер уже его использовал и обнулил.</p>
+
+  <p><strong>Зачем <code>state</code>?</strong> Случайная строка, которую app генерирует перед редиректом и запоминает в сессии. Когда Keycloak редиректит обратно — app проверяет что <code>state</code> совпадает. Без этого злоумышленник мог бы прислать жертве ссылку <code>/callback?code=ATTACKER_CODE</code> и заставить жертву залогиниться под чужим аккаунтом. Это CSRF-атака на OAuth flow.</p>
+
+  <!-- ============================== -->
+  <h2 id="jwt"><span class="num">3</span>Анатомия JWT — что внутри токена</h2>
+
+  <p>JWT (JSON Web Token) — это не магия. Это три части разделённые точками, каждая закодирована в Base64. Важно понять: JWT <strong>не шифруется</strong>, он <strong>подписывается</strong>. Цель не скрыть данные, а гарантировать что их никто не изменил.</p>
+
+  <div class="diagram-wrap">
+    <svg width="100%" viewBox="0 0 760 360" xmlns="http://www.w3.org/2000/svg">
+
+      <!-- Three parts -->
+      <rect x="16" y="16" width="190" height="44" rx="6" class="d-box-teal"/>
+      <text x="111" y="38" text-anchor="middle" class="d-title" font-size="13">HEADER</text>
+      <text x="111" y="53" text-anchor="middle" class="d-sub">алгоритм + тип</text>
+
+      <text x="220" y="42" text-anchor="middle" class="d-title" font-size="20" fill="rgba(255,255,255,.2)">.</text>
+
+      <rect x="230" y="16" width="240" height="44" rx="6" class="d-box-purple"/>
+      <text x="350" y="38" text-anchor="middle" class="d-title" font-size="13">PAYLOAD (claims)</text>
+      <text x="350" y="53" text-anchor="middle" class="d-sub">данные — plaintext!</text>
+
+      <text x="482" y="42" text-anchor="middle" class="d-title" font-size="20" fill="rgba(255,255,255,.2)">.</text>
+
+      <rect x="492" y="16" width="252" height="44" rx="6" class="d-box-coral"/>
+      <text x="618" y="38" text-anchor="middle" class="d-title" font-size="13">SIGNATURE</text>
+      <text x="618" y="53" text-anchor="middle" class="d-sub">RSA_SIGN(header.payload)</text>
+
+      <!-- Header content -->
+      <rect x="16" y="78" width="190" height="110" rx="6" class="d-box-teal"/>
+      <text x="32" y="100" class="d-small">{</text>
+      <text x="44" y="116" class="d-code">  "alg": "RS256",</text>
+      <text x="44" y="132" class="d-code">  "typ": "JWT",</text>
+      <text x="44" y="148" class="d-code">  "kid": "abc-123"</text>
+      <text x="32" y="164" class="d-small">}</text>
+      <text x="111" y="182" text-anchor="middle" class="d-label">kid — какой ключ</text>
+      <text x="111" y="194" text-anchor="middle" class="d-label">использовался</text>
+
+      <!-- Payload content -->
+      <rect x="230" y="78" width="240" height="198" rx="6" class="d-box-purple"/>
+      <text x="246" y="100" class="d-small">{</text>
+      <text x="258" y="116" class="d-code">  "sub": "user-uuid-123",</text>
+      <text x="258" y="132" class="d-code">  "iss": "https://auth.kras",</text>
+      <text x="258" y="148" class="d-code">  "aud": "jenkins",</text>
+      <text x="258" y="164" class="d-code">  "exp": 1745000000,</text>
+      <text x="258" y="180" class="d-code">  "iat": 1744996400,</text>
+      <text x="258" y="196" class="d-code">  "email": "v@krasob..",</text>
+      <text x="258" y="212" class="d-code">  "realm_roles": ["admin"],</text>
+      <text x="258" y="228" class="d-code">  "name": "Vasily K."</text>
+      <text x="246" y="246" class="d-small">}</text>
+      <text x="350" y="268" text-anchor="middle" class="d-label">всё это — читаемый</text>
+      <text x="350" y="280" text-anchor="middle" class="d-label">plaintext Base64</text>
+
+      <!-- Signature content -->
+      <rect x="492" y="78" width="252" height="130" rx="6" class="d-box-coral"/>
+      <text x="508" y="100" class="d-small">RSA_SIGN(</text>
+      <text x="520" y="116" class="d-code">  base64(header)</text>
+      <text x="520" y="132" class="d-code">  + "."</text>
+      <text x="520" y="148" class="d-code">  + base64(payload),</text>
+      <text x="520" y="164" class="d-code">  keycloak_private_key</text>
+      <text x="508" y="180" class="d-small">)</text>
+      <text x="618" y="202" text-anchor="middle" class="d-label">нельзя подделать</text>
+      <text x="618" y="214" text-anchor="middle" class="d-label">без приватного ключа</text>
+
+      <!-- Bottom: what API checks -->
+      <rect x="16" y="300" width="728" height="50" rx="6" fill="rgba(255,255,255,.03)" stroke="var(--border)" stroke-width=".8"/>
+      <text x="380" y="320" text-anchor="middle" class="d-title" font-size="12">Что проверяет API при получении токена</text>
+      <text x="50" y="338" class="d-label" font-size="10.5">1. Подпись (берёт public key с /certs)    2. exp — не истёк    3. iss — наш Keycloak    4. aud — для этого сервиса</text>
+    </svg>
+  </div>
+
+  <div class="callout callout-warn">
+    <strong>Частая ошибка:</strong> думать что JWT зашифрован. Любой может декодировать Header и Payload — просто сделать Base64 decode. Никогда не кладите в JWT секретные данные (пароли, полные номера карт). JWT гарантирует <em>целостность</em>, не конфиденциальность.
+  </div>
+
+  <h3>Почему RSA, а не HMAC?</h3>
+  <p>HMAC использует один симметричный ключ для подписи и проверки. Значит каждый сервис, который проверяет токен, должен знать секрет. Если один сервис скомпрометирован — злоумышленник может выдавать токены. <strong>RSA/RS256 — асимметричный:</strong> Keycloak подписывает приватным ключом, все сервисы проверяют публичным. Публичный ключ можно раздавать всем — он бесполезен для создания токенов.</p>
+
+  <p>Claim <strong><code>kid</code> (Key ID)</strong> в header — Keycloak периодически ротирует ключи. <code>kid</code> указывает какой именно ключ использовался, чтобы API знал какой публичный ключ брать с <code>/certs</code> endpoint.</p>
+
+  <!-- ============================== -->
+  <h2 id="pkce"><span class="num">4</span>PKCE — защита от перехвата кода</h2>
+
+  <p>PKCE (Proof Key for Code Exchange, произносится "pixie") — это расширение Authorization Code Flow. Появился для защиты <em>public clients</em> (SPA, мобильные приложения), у которых нет <code>client_secret</code>. Но в 2025 году рекомендован всем.</p>
+
+  <p><strong>Проблема без PKCE:</strong> злоумышленник каким-то образом перехватил <code>code</code> из URL (redirect hijacking, вредоносное приложение на мобиле). Он идёт в Keycloak с этим кодом — и получает токены.</p>
+
+  <div class="diagram-wrap">
+    <svg width="100%" viewBox="0 0 760 300" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(62,207,178,.5)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Step 1 -->
+      <rect x="16" y="16" width="340" height="160" rx="8" class="d-box-teal"/>
+      <text x="186" y="42" text-anchor="middle" class="d-title">Шаг 1 — перед редиректом (в браузере/app)</text>
+      <text x="32" y="66" class="d-code" font-size="11">code_verifier = random_string(43–128)</text>
+      <text x="32" y="84" class="d-code" font-size="11">code_challenge = BASE64URL(</text>
+      <text x="48" y="100" class="d-code" font-size="11">SHA256(code_verifier)</text>
+      <text x="32" y="116" class="d-code" font-size="11">)</text>
+      <text x="186" y="144" text-anchor="middle" class="d-label">code_challenge уходит в redirect URL</text>
+      <text x="186" y="158" text-anchor="middle" class="d-label">code_verifier остаётся у клиента в памяти</text>
+
+      <!-- Arrow -->
+      <line x1="358" y1="96" x2="398" y2="96" stroke="rgba(62,207,178,.5)" stroke-width="1.5" marker-end="url(#ap)"/>
+
+      <!-- Step 2 -->
+      <rect x="400" y="16" width="344" height="160" rx="8" class="d-box-purple"/>
+      <text x="572" y="42" text-anchor="middle" class="d-title">Шаг 2 — обмен code на token</text>
+      <text x="416" y="66" class="d-code" font-size="11">POST /token {</text>
+      <text x="432" y="82" class="d-code" font-size="11">code = XYZ,</text>
+      <text x="432" y="98" class="d-code" font-size="11">code_verifier = [оригинал]</text>
+      <text x="416" y="114" class="d-code" font-size="11">}</text>
+      <text x="572" y="138" text-anchor="middle" class="d-label">Keycloak вычисляет:</text>
+      <text x="572" y="154" text-anchor="middle" class="d-label">SHA256(verifier) == challenge ? ✓</text>
+
+      <!-- Bottom explanation -->
+      <rect x="16" y="196" width="728" height="90" rx="8" fill="rgba(255,255,255,.03)" stroke="var(--border)" stroke-width=".8"/>
+      <text x="380" y="218" text-anchor="middle" class="d-title" font-size="12">Почему это защищает</text>
+      <text x="380" y="240" text-anchor="middle" class="d-label">Перехватчик видит code в URL. Но без code_verifier токен не получить.</text>
+      <text x="380" y="258" text-anchor="middle" class="d-label">А verifier нигде в URL не передаётся — он живёт только в памяти клиентского кода.</text>
+      <text x="380" y="276" text-anchor="middle" class="d-label">Public clients: PKCE обязателен. Confidential clients (серверные): рекомендован. oauth2-proxy использует автоматически.</text>
+    </svg>
+  </div>
+
+  <!-- ============================== -->
+  <h2 id="oauth-vs-oidc"><span class="num">5</span>OAuth2 vs OIDC — в чём разница</h2>
+
+  <p>Люди постоянно путают эти два протокола. Короткий ответ: <strong>OAuth2 отвечает на вопрос "что тебе можно делать?", OIDC отвечает на вопрос "кто ты такой?"</strong></p>
+
+  <div class="diagram-wrap">
+    <svg width="100%" viewBox="0 0 760 230" xmlns="http://www.w3.org/2000/svg">
+
+      <rect x="16" y="16" width="340" height="180" rx="8" class="d-box-teal"/>
+      <text x="186" y="44" text-anchor="middle" class="d-title">OAuth 2.0</text>
+      <text x="186" y="62" text-anchor="middle" class="d-sub">Авторизация — дать доступ к ресурсу</text>
+      <line x1="40" y1="72" x2="332" y2="72" stroke="rgba(62,207,178,.2)" stroke-width=".8"/>
+      <text x="32" y="92" class="d-label" font-size="11">Отвечает: "Можешь ли ты делать X?"</text>
+      <text x="32" y="112" class="d-code" font-size="11">Выдаёт: access_token</text>
+      <text x="32" y="132" class="d-label" font-size="11">Scope: read:emails, write:data</text>
+      <text x="32" y="152" class="d-label" font-size="11">Сервис знает ЧТО можно,</text>
+      <text x="32" y="169" class="d-label" font-size="11">но не обязательно КТО это делает</text>
+
+      <rect x="404" y="16" width="340" height="180" rx="8" class="d-box-purple"/>
+      <text x="574" y="44" text-anchor="middle" class="d-title">OpenID Connect (OIDC)</text>
+      <text x="574" y="62" text-anchor="middle" class="d-sub">Надстройка над OAuth2 — аутентификация</text>
+      <line x1="420" y1="72" x2="730" y2="72" stroke="rgba(124,106,245,.2)" stroke-width=".8"/>
+      <text x="420" y="92" class="d-label" font-size="11">Отвечает: "Кто ты такой?"</text>
+      <text x="420" y="112" class="d-code" font-size="11">Выдаёт: id_token (JWT с данными юзера)</text>
+      <text x="420" y="132" class="d-label" font-size="11">Scope: openid profile email</text>
+      <text x="420" y="152" class="d-label" font-size="11">Добавляет: /userinfo endpoint,</text>
+      <text x="420" y="169" class="d-label" font-size="11">discovery doc (/.well-known/…)</text>
+
+      <text x="380" y="110" text-anchor="middle" class="d-sub" font-size="14" fill="rgba(255,255,255,.3)">+</text>
+    </svg>
+  </div>
+
+  <!-- ============================== -->
+  <h2 id="tokens"><span class="num">6</span>Три токена и как их использовать</h2>
+
+  <p>При запросе с <code>scope=openid</code> Keycloak выдаёт три токена. У каждого своя роль, и путать их — частая архитектурная ошибка.</p>
+
+  <table>
+    <tr>
+      <th>Токен</th><th>Кому предназначен</th><th>TTL</th><th>Что содержит</th>
+    </tr>
+    <tr>
+      <td><code>access_token</code></td>
+      <td>API / Resource Server</td>
+      <td>5–15 мин</td>
+      <td>Роли, права, sub, exp. Предъявляется в <code>Authorization: Bearer</code></td>
+    </tr>
+    <tr>
+      <td><code>id_token</code></td>
+      <td>Только клиентскому приложению</td>
+      <td>5–15 мин</td>
+      <td>email, name, picture. Для отображения UI — НЕ для API</td>
+    </tr>
+    <tr>
+      <td><code>refresh_token</code></td>
+      <td>Серверу приложения (хранится тайно)</td>
+      <td>Часы / дни</td>
+      <td>Непрозрачная строка. Обменивается на новый access_token без повторного логина</td>
+    </tr>
+  </table>
+
+  <div class="callout callout-danger">
+    <strong>Распространённая ошибка:</strong> отправлять <code>id_token</code> в API как Bearer. Это неправильно — <code>id_token</code> для клиента, а не для ресурсного сервера. API должен получать <code>access_token</code>.
+  </div>
+
+  <p><strong>Почему API не звонит в Keycloak на каждый запрос?</strong> Keycloak публикует публичные ключи на <code>/.well-known/openid-configuration</code> → <code>jwks_uri</code>. API при старте скачивает ключи и кэширует. Дальше каждую проверку JWT делает локально за несколько микросекунд — никаких сетевых запросов. Именно поэтому архитектура масштабируется — Keycloak не является bottleneck при высокой нагрузке.</p>
+
+  <hr class="divider">
+
+  <!-- ============================== -->
+  <!-- ЧАСТЬ II — ИНФРАСТРУКТУРА      -->
+  <!-- ============================== -->
+
+  <h2 id="arch"><span class="num">7</span>Архитектура: что строим</h2>
+
+  <div class="diagram-wrap">
+    <svg width="100%" viewBox="0 0 760 380" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="ai2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(91,138,240,.5)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="ai3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(62,207,178,.5)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+        <marker id="ai4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse">
+          <path d="M2 1L8 5L2 9" fill="none" stroke="rgba(240,160,64,.5)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </marker>
+      </defs>
+
+      <!-- Internet -->
+      <rect x="16" y="16" width="80" height="40" rx="6" class="d-box"/>
+      <text x="56" y="36" text-anchor="middle" class="d-title" font-size="12">Browser</text>
+
+      <!-- Traefik -->
+      <rect x="148" y="16" width="120" height="40" rx="6" class="d-box-blue"/>
+      <text x="208" y="36" text-anchor="middle" class="d-title" font-size="12">Traefik</text>
+
+      <!-- Keycloak -->
+      <rect x="340" y="16" width="120" height="40" rx="6" class="d-box-purple"/>
+      <text x="400" y="29" text-anchor="middle" class="d-title" font-size="11">Keycloak 26</text>
+      <text x="400" y="47" text-anchor="middle" class="d-sub" font-size="10">auth.krasobas.com</text>
+
+      <!-- Arrows top -->
+      <line x1="96" y1="36" x2="147" y2="36" stroke="rgba(255,255,255,.3)" stroke-width="1" marker-end="url(#ai)"/>
+      <line x1="268" y1="28" x2="338" y2="28" stroke="rgba(124,106,245,.4)" stroke-width="1" marker-end="url(#ai)"/>
+      <text x="303" y="23" text-anchor="middle" class="d-label" font-size="9">auth.kras</text>
+
+      <!-- ForwardAuth box -->
+      <rect x="150" y="90" width="240" height="90" rx="6" class="d-section"/>
+      <text x="270" y="107" text-anchor="middle" class="d-label" font-size="10">ForwardAuth middleware</text>
+
+      <rect x="162" y="114" width="100" height="56" rx="5" class="d-box-blue"/>
+      <text x="212" y="133" text-anchor="middle" class="d-sub" font-size="11">oauth2-proxy</text>
+      <text x="212" y="149" text-anchor="middle" class="d-label" font-size="9">браузерный SSO</text>
+      <text x="212" y="163" text-anchor="middle" class="d-label" font-size="9">для "тупых" сервисов</text>
+
+      <rect x="278" y="114" width="100" height="56" rx="5" class="d-box-teal"/>
+      <text x="328" y="133" text-anchor="middle" class="d-sub" font-size="11">traefik-dash</text>
+      <text x="328" y="149" text-anchor="middle" class="d-label" font-size="9">traefik.krasobas.com</text>
+      <text x="328" y="163" text-anchor="middle" class="d-label" font-size="9">vpn.krasobas.com</text>
+
+      <line x1="208" y1="56" x2="208" y2="113" stroke="rgba(91,138,240,.3)" stroke-width="1" marker-end="url(#ai2)"/>
+      <line x1="212" y1="170" x2="380" y2="36" stroke="rgba(91,138,240,.3)" stroke-width="1" stroke-dasharray="3 3" marker-end="url(#ai2)"/>
+
+      <!-- Native OIDC -->
+      <rect x="440" y="90" width="304" height="130" rx="6" class="d-section"/>
+      <text x="592" y="107" text-anchor="middle" class="d-label" font-size="10">Нативный OIDC (сервисы сами общаются с Keycloak)</text>
+
+      <rect x="452" y="116" width="80" height="44" rx="5" class="d-box-green"/>
+      <text x="492" y="132" text-anchor="middle" class="d-sub" font-size="11">Grafana</text>
+      <text x="492" y="148" text-anchor="middle" class="d-label" font-size="9">нативный OIDC</text>
+
+      <rect x="544" y="116" width="80" height="44" rx="5" class="d-box-amber"/>
+      <text x="584" y="132" text-anchor="middle" class="d-sub" font-size="11">Jenkins</text>
+      <text x="584" y="148" text-anchor="middle" class="d-label" font-size="9">OIDC плагин</text>
+
+      <rect x="636" y="116" width="96" height="44" rx="5" class="d-box-coral"/>
+      <text x="684" y="132" text-anchor="middle" class="d-sub" font-size="11">Nexus</text>
+      <text x="684" y="148" text-anchor="middle" class="d-label" font-size="9">OIDC плагин</text>
+
+      <line x1="490" y1="56" x2="492" y2="115" stroke="rgba(76,175,130,.3)" stroke-width="1" marker-end="url(#ai3)"/>
+
+      <!-- JWT validation -->
+      <rect x="150" y="230" width="590" height="90" rx="6" class="d-section"/>
+      <text x="445" y="248" text-anchor="middle" class="d-label" font-size="10">JWT validation (сервисы проверяют токен самостоятельно, без звонка в Keycloak)</text>
+
+      <rect x="162" y="256" width="120" height="52" rx="5" class="d-box-blue"/>
+      <text x="222" y="272" text-anchor="middle" class="d-sub" font-size="11">Java / Spring</text>
+      <text x="222" y="288" text-anchor="middle" class="d-label" font-size="9">oauth2-resource-server</text>
+      <text x="222" y="300" text-anchor="middle" class="d-label" font-size="9">проверяет подпись JWT</text>
+
+      <rect x="296" y="256" width="100" height="52" rx="5" class="d-box-blue"/>
+      <text x="346" y="272" text-anchor="middle" class="d-sub" font-size="11">Go / Node</text>
+      <text x="346" y="288" text-anchor="middle" class="d-label" font-size="9">go-oidc / jsonwebtoken</text>
+      <text x="346" y="300" text-anchor="middle" class="d-label" font-size="9">те же 4 проверки</text>
+
+      <text x="222" y="358" text-anchor="middle" class="d-label" font-size="10">access_token + public key → verify → roles → allow/deny</text>
+    </svg>
+  </div>
+
+  <table>
+    <tr><th>Механизм</th><th>Сервисы</th><th>Как работает</th></tr>
+    <tr><td>oauth2-proxy + ForwardAuth</td><td>Traefik dashboard, wg-easy, nginx</td><td>Redirect на Keycloak → cookie в браузере</td></tr>
+    <tr><td>Нативный OIDC</td><td>Grafana, Jenkins, Nexus</td><td>Сервис сам идёт в Keycloak за токеном</td></tr>
+    <tr><td>JWT validation</td><td>Java/Spring/Go API</td><td>Проверяет access_token локально</td></tr>
+  </table>
+
+  <!-- ============================== -->
+  <h2 id="kc26"><span class="num">8</span>Keycloak 26 — что изменилось</h2>
+
+  <div class="callout callout-danger">
+    <strong>Внимание:</strong> большинство примеров в интернете используют устаревшие переменные. Keycloak 26 (актуальная версия, апрель 2026) сломает конфиг из статей 2022–2023 годов.
+  </div>
+
+  <table>
+    <tr><th>Было <span class="dep">DEPRECATED</span></th><th>Стало <span class="new-tag">KC 26</span></th><th>Почему</th></tr>
+    <tr><td><code>KC_PROXY=edge</code></td><td><code>KC_PROXY_HEADERS=xforwarded</code></td><td>Более явный контроль заголовков</td></tr>
+    <tr><td><code>KEYCLOAK_ADMIN</code></td><td><code>KC_BOOTSTRAP_ADMIN_USERNAME</code></td><td>Новое именование начиная с KC 25</td></tr>
+    <tr><td><code>KEYCLOAK_ADMIN_PASSWORD</code></td><td><code>KC_BOOTSTRAP_ADMIN_PASSWORD</code></td><td>То же</td></tr>
+    <tr><td><code>command: start-dev</code></td><td><code>command: start</code></td><td><code>start-dev</code> — только для разработки, отключает TLS checks</td></tr>
+    <tr><td><code>KC_HOSTNAME_STRICT=false</code></td><td>Не нужен если задан <code>KC_HOSTNAME</code></td><td>При явном hostname strict включён по умолчанию</td></tr>
+  </table>
+
+  <h3>Почему KC_HTTP_ENABLED обязателен за Traefik</h3>
+  <p>В production mode (<code>start</code>) Keycloak по умолчанию требует TLS. Но TLS терминируется на Traefik, а внутри Docker-сети трафик идёт по HTTP. Без <code>KC_HTTP_ENABLED=true</code> Keycloak не запустится:</p>
+  <pre><code class="tag">ERROR: Key material not provided to setup HTTPS.
+Please configure your keys/certificates or start the server in development mode.</code></pre>
+  <p>Решение: <code>KC_HTTP_ENABLED=true</code> + <code>KC_PROXY_HEADERS=xforwarded</code>. Keycloak знает что TLS-терминация на прокси, и принимает HTTP от Traefik.</p>
+
+  <!-- ============================== -->
+  <h2 id="db"><span class="num">9</span>База данных</h2>
+
+  <p>Добавь в <code>postgres-server/init-db.sh</code>:</p>
+
+<pre><code><span class="cmt">#!/bin/bash
+# В переменную POSTGRES_DB_LIST добавь "keycloak" через пробел
+# Пример: POSTGRES_DB_LIST="keycloak nexus"</span>
+
+<span class="kw">for</span> db <span class="kw">in</span> $POSTGRES_DB_LIST; <span class="kw">do</span>
+    psql -v ON_ERROR_STOP=1 <span class="str">--username "$POSTGRES_USER"</span> &lt;&lt;-EOSQL
+        CREATE DATABASE <span class="str">"$db"</span>;
+        GRANT ALL PRIVILEGES ON DATABASE <span class="str">"$db"</span> TO <span class="str">"$POSTGRES_USER"</span>;
+EOSQL
+<span class="kw">done</span>
+<div class="code-label">init-db.sh</div></code></pre>
+
+  <p>В <code>.env</code>:</p>
+<pre><code><span class="key">POSTGRES_DB_LIST</span>=<span class="str">keycloak</span>
+<span class="key">KC_ADMIN_USER</span>=<span class="str">admin</span>
+<span class="key">KC_ADMIN_PASSWORD</span>=<span class="str">замени-на-strong-password</span>
+<span class="key">KC_DB_PASSWORD</span>=<span class="str">замени-на-strong-password</span>
+<div class="code-label">.env</div></code></pre>
+
+  <!-- ============================== -->
+  <h2 id="compose"><span class="num">10</span>Docker Compose — добавляем Keycloak</h2>
+
+  <p>Добавь в <code>compose.yaml</code>:</p>
+
+<pre><code>  <span class="key">keycloak</span>:
+    <span class="key">image</span>: <span class="str">quay.io/keycloak/keycloak:26.2</span>   <span class="cmt"># фиксируй версию!</span>
+    <span class="key">container_name</span>: <span class="str">keycloak</span>
+    <span class="key">restart</span>: <span class="str">unless-stopped</span>
+    <span class="key">command</span>: <span class="str">start</span>  <span class="cmt"># НЕ start-dev!</span>
+    <span class="key">depends_on</span>:
+      <span class="key">postgres</span>:
+        <span class="key">condition</span>: <span class="str">service_healthy</span>
+    <span class="key">expose</span>:
+      - <span class="str">"8080"</span>
+    <span class="key">environment</span>:
+      <span class="cmt"># Database</span>
+      - <span class="key">KC_DB</span>=<span class="str">postgres</span>
+      - <span class="key">KC_DB_URL</span>=<span class="str">jdbc:postgresql://postgres:5432/keycloak</span>
+      - <span class="key">KC_DB_USERNAME</span>=<span class="str">${POSTGRES_USER}</span>
+      - <span class="key">KC_DB_PASSWORD</span>=<span class="str">${KC_DB_PASSWORD}</span>
+      <span class="cmt"># Hostname — обязателен для корректной генерации URL в токенах</span>
+      - <span class="key">KC_HOSTNAME</span>=<span class="str">https://auth.${DOMAIN}</span>
+      <span class="cmt"># Reverse proxy — вместо устаревшего KC_PROXY=edge</span>
+      - <span class="key">KC_PROXY_HEADERS</span>=<span class="str">xforwarded</span>
+      - <span class="key">KC_HTTP_ENABLED</span>=<span class="str">true</span>    <span class="cmt"># обязателен при TLS на Traefik</span>
+      <span class="cmt"># Bootstrap admin (только при первом запуске)</span>
+      - <span class="key">KC_BOOTSTRAP_ADMIN_USERNAME</span>=<span class="str">${KC_ADMIN_USER}</span>
+      - <span class="key">KC_BOOTSTRAP_ADMIN_PASSWORD</span>=<span class="str">${KC_ADMIN_PASSWORD}</span>
+      <span class="cmt"># Production оптимизации</span>
+      - <span class="key">KC_LOG_LEVEL</span>=<span class="str">WARN</span>
+      - <span class="key">JAVA_OPTS_APPEND</span>=<span class="str">-Xms512m -Xmx768m</span>
+    <span class="key">networks</span>:
+      - proxy
+      - jenkins-net  <span class="cmt"># чтобы достучаться до postgres</span>
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD-SHELL"</span>, <span class="str">"curl -sf http://localhost:9000/health/ready || exit 1"</span>]
+      <span class="key">interval</span>: <span class="str">30s</span>
+      <span class="key">timeout</span>: <span class="str">10s</span>
+      <span class="key">retries</span>: <span class="num">10</span>
+      <span class="key">start_period</span>: <span class="str">90s</span>
+<div class="code-label">compose.yaml</div></code></pre>
+
+  <div class="callout callout-tip">
+    <strong>Зачем <code>jenkins-net</code>?</strong> Postgres находится в сети <code>jenkins-net</code>. Keycloak нужен доступ к postgres по имени хоста. Поэтому Keycloak добавляется в обе сети — <code>proxy</code> (для Traefik) и <code>jenkins-net</code> (для postgres).
+  </div>
+
+  <!-- ============================== -->
+  <h2 id="traefik"><span class="num">11</span>Traefik — роутер для Keycloak</h2>
+
+  <p>Добавь в <code>traefik-server/dynamic/services.yml</code>:</p>
+
+<pre><code><span class="key">http</span>:
+  <span class="key">routers</span>:
+    <span class="key">keycloak</span>:
+      <span class="key">rule</span>: <span class="str">"Host(`auth.krasobas.com`)"</span>
+      <span class="key">entrypoints</span>:
+        - <span class="str">websecure</span>
+      <span class="key">service</span>: <span class="str">keycloak</span>
+      <span class="cmt"># Keycloak admin НЕ должен быть публично доступен</span>
+      <span class="cmt"># Если нужен доступ к admin console — добавь IP whitelist middleware</span>
+
+  <span class="key">services</span>:
+    <span class="key">keycloak</span>:
+      <span class="key">loadBalancer</span>:
+        <span class="key">servers</span>:
+          - <span class="key">url</span>: <span class="str">"http://keycloak:8080"</span>
+        <span class="cmt"># Sticky sessions не нужны при single instance</span>
+<div class="code-label">services.yml</div></code></pre>
+
+  <div class="callout callout-warn">
+    <strong>Безопасность Admin Console:</strong> эндпоинт <code>/admin</code> лучше закрыть от внешнего интернета. Добавь middleware с IP-whitelist или вообще не выставляй <code>/admin</code> в публичный роутер — управляй через VPN (у тебя уже есть wg-easy).
+  </div>
+
+  <!-- ============================== -->
+  <h2 id="oauth2proxy"><span class="num">12</span>oauth2-proxy — ForwardAuth для "тупых" сервисов</h2>
+
+  <div class="callout callout-danger">
+    <strong>thomseddon/traefik-forward-auth — заброшен.</strong> Последний коммит в 2021 году. Не используй его в продакшне. Рекомендация сообщества — <code>oauth2-proxy</code>, который активно развивается и поддерживает Keycloak нативно.
+  </div>
+
+  <p>oauth2-proxy работает как посредник: Traefik спрашивает его "можно пропустить этот запрос?" — он проверяет cookie сессии. Если нет cookie — редирект на Keycloak. После логина — cookie в браузере и пропуск.</p>
+
+  <h3>Добавь в compose.yaml</h3>
+<pre><code>  <span class="key">oauth2-proxy</span>:
+    <span class="key">image</span>: <span class="str">quay.io/oauth2-proxy/oauth2-proxy:latest</span>
+    <span class="key">container_name</span>: <span class="str">oauth2-proxy</span>
+    <span class="key">restart</span>: <span class="str">unless-stopped</span>
+    <span class="key">depends_on</span>:
+      <span class="key">keycloak</span>:
+        <span class="key">condition</span>: <span class="str">service_healthy</span>
+    <span class="key">expose</span>:
+      - <span class="str">"4180"</span>
+    <span class="key">environment</span>:
+      <span class="cmt"># OIDC Provider — Keycloak</span>
+      - <span class="key">OAUTH2_PROXY_PROVIDER</span>=<span class="str">oidc</span>
+      - <span class="key">OAUTH2_PROXY_OIDC_ISSUER_URL</span>=<span class="str">https://auth.${DOMAIN}/realms/infra</span>
+      - <span class="key">OAUTH2_PROXY_CLIENT_ID</span>=<span class="str">oauth2-proxy</span>
+      - <span class="key">OAUTH2_PROXY_CLIENT_SECRET</span>=<span class="str">${OAUTH2_PROXY_SECRET}</span>
+      <span class="cmt"># Cookie settings</span>
+      - <span class="key">OAUTH2_PROXY_COOKIE_SECRET</span>=<span class="str">${OAUTH2_PROXY_COOKIE_SECRET}</span>  <span class="cmt"># openssl rand -base64 32</span>
+      - <span class="key">OAUTH2_PROXY_COOKIE_DOMAINS</span>=<span class="str">.${DOMAIN}</span>
+      - <span class="key">OAUTH2_PROXY_COOKIE_SECURE</span>=<span class="str">true</span>
+      - <span class="key">OAUTH2_PROXY_COOKIE_SAMESITE</span>=<span class="str">lax</span>
+      <span class="cmt"># Разрешить редиректы на субдомены</span>
+      - <span class="key">OAUTH2_PROXY_WHITELIST_DOMAINS</span>=<span class="str">.${DOMAIN}</span>
+      - <span class="key">OAUTH2_PROXY_HTTP_ADDRESS</span>=<span class="str">0.0.0.0:4180</span>
+      - <span class="key">OAUTH2_PROXY_REDIRECT_URL</span>=<span class="str">https://oauth2.${DOMAIN}/oauth2/callback</span>
+      <span class="cmt"># Email не обязателен (Keycloak может не заполнять)</span>
+      - <span class="key">OAUTH2_PROXY_INSECURE_OIDC_ALLOW_UNVERIFIED_EMAIL</span>=<span class="str">true</span>
+      - <span class="key">OAUTH2_PROXY_OIDC_EMAIL_CLAIM</span>=<span class="str">sub</span>
+      <span class="cmt"># Передаём заголовки приложению</span>
+      - <span class="key">OAUTH2_PROXY_SET_XAUTHREQUEST</span>=<span class="str">true</span>
+      - <span class="key">OAUTH2_PROXY_PASS_ACCESS_TOKEN</span>=<span class="str">true</span>
+    <span class="key">networks</span>:
+      - proxy
+<div class="code-label">compose.yaml</div></code></pre>
+
+  <h3>Добавь в services.yml (Traefik)</h3>
+<pre><code><span class="key">http</span>:
+  <span class="key">routers</span>:
+    <span class="cmt"># Роутер для самого oauth2-proxy (callback URL)</span>
+    <span class="key">oauth2-proxy</span>:
+      <span class="key">rule</span>: <span class="str">"Host(`oauth2.krasobas.com`)"</span>
+      <span class="key">entrypoints</span>: [<span class="str">websecure</span>]
+      <span class="key">service</span>: <span class="str">oauth2-proxy</span>
+
+    <span class="cmt"># Traefik dashboard — теперь через Keycloak</span>
+    <span class="key">dashboard</span>:
+      <span class="key">rule</span>: <span class="str">"Host(`traefik.krasobas.com`)"</span>
+      <span class="key">entrypoints</span>: [<span class="str">websecure</span>]
+      <span class="key">service</span>: <span class="str">api@internal</span>
+      <span class="key">middlewares</span>:
+        - <span class="str">keycloak-auth</span>  <span class="cmt"># вместо старого basicAuth</span>
+        - <span class="str">security-headers</span>
+
+    <span class="cmt"># wg-easy — через Keycloak</span>
+    <span class="key">wgeasy</span>:
+      <span class="key">rule</span>: <span class="str">"Host(`vpn.krasobas.com`)"</span>
+      <span class="key">entrypoints</span>: [<span class="str">websecure</span>]
+      <span class="key">service</span>: <span class="str">wgeasy</span>
+      <span class="key">middlewares</span>:
+        - <span class="str">keycloak-auth</span>
+        - <span class="str">security-headers</span>
+
+  <span class="key">services</span>:
+    <span class="key">oauth2-proxy</span>:
+      <span class="key">loadBalancer</span>:
+        <span class="key">servers</span>:
+          - <span class="key">url</span>: <span class="str">"http://oauth2-proxy:4180"</span>
+
+  <span class="key">middlewares</span>:
+    <span class="key">keycloak-auth</span>:
+      <span class="key">forwardAuth</span>:
+        <span class="key">address</span>: <span class="str">"http://oauth2-proxy:4180/oauth2/auth"</span>
+        <span class="key">trustForwardHeader</span>: <span class="kw">true</span>
+        <span class="key">authResponseHeaders</span>:
+          - <span class="str">"X-Auth-Request-User"</span>
+          - <span class="str">"X-Auth-Request-Email"</span>
+          - <span class="str">"X-Auth-Request-Access-Token"</span>
+<div class="code-label">services.yml</div></code></pre>
+
+  <p>Генерация cookie secret:</p>
+<pre><code>openssl rand -base64 32
+<div class="code-label">bash</div></code></pre>
+
+  <!-- ============================== -->
+  <h2 id="realm"><span class="num">13</span>Настройка Realm и Clients в Keycloak</h2>
+
+  <p>Не работай в realm <code>master</code> — он для администрирования самого Keycloak. Создай отдельный realm для инфраструктуры.</p>
+
+  <h3>Создание realm через CLI (рекомендуется автоматизация)</h3>
+<pre><code><span class="cmt"># Войти в контейнер</span>
+docker exec -it keycloak /opt/keycloak/bin/kcadm.sh \
+  config credentials \
+  --server http://localhost:8080 \
+  --realm master \
+  --user admin \
+  --password <span class="str">${KC_ADMIN_PASSWORD}</span>
+
+<span class="cmt"># Создать realm</span>
+docker exec -it keycloak /opt/keycloak/bin/kcadm.sh \
+  create realms \
+  -s realm=<span class="str">infra</span> \
+  -s enabled=<span class="kw">true</span> \
+  -s displayName=<span class="str">"krasobas infra"</span>
+<div class="code-label">bash</div></code></pre>
+
+  <h3>Clients — что создать</h3>
+  <table>
+    <tr><th>Client ID</th><th>Для чего</th><th>Тип</th><th>Redirect URI</th></tr>
+    <tr><td><code>oauth2-proxy</code></td><td>ForwardAuth для Traefik dash, wg-easy</td><td>Confidential</td><td><code>https://oauth2.krasobas.com/oauth2/callback</code></td></tr>
+    <tr><td><code>grafana</code></td><td>Grafana нативный OIDC</td><td>Confidential</td><td><code>https://grafana.krasobas.com/login/generic_oauth</code></td></tr>
+    <tr><td><code>jenkins</code></td><td>Jenkins OIDC плагин</td><td>Confidential</td><td><code>https://jenkins.krasobas.com/securityRealm/finishLogin</code></td></tr>
+    <tr><td><code>nexus</code></td><td>Nexus OIDC плагин</td><td>Confidential</td><td><code>https://nexus.krasobas.com/</code></td></tr>
+  </table>
+
+  <p>Для каждого Client: <strong>Client authentication = ON</strong>, <strong>Standard flow = ON</strong>, Direct access grants = OFF (не нужен для веба).</p>
+
+  <!-- ============================== -->
+  <h2 id="grafana"><span class="num">14</span>Grafana — нативный OIDC</h2>
+
+<pre><code>  <span class="key">grafana</span>:
+    <span class="key">image</span>: <span class="str">grafana/grafana:latest</span>
+    <span class="key">environment</span>:
+      <span class="cmt"># OIDC через Keycloak</span>
+      - <span class="key">GF_AUTH_GENERIC_OAUTH_ENABLED</span>=<span class="str">true</span>
+      - <span class="key">GF_AUTH_GENERIC_OAUTH_NAME</span>=<span class="str">Keycloak</span>
+      - <span class="key">GF_AUTH_GENERIC_OAUTH_CLIENT_ID</span>=<span class="str">grafana</span>
+      - <span class="key">GF_AUTH_GENERIC_OAUTH_CLIENT_SECRET</span>=<span class="str">${GRAFANA_OIDC_SECRET}</span>
+      - <span class="key">GF_AUTH_GENERIC_OAUTH_SCOPES</span>=<span class="str">openid profile email roles</span>
+      - <span class="key">GF_AUTH_GENERIC_OAUTH_AUTH_URL</span>=<span class="str">https://auth.${DOMAIN}/realms/infra/protocol/openid-connect/auth</span>
+      - <span class="key">GF_AUTH_GENERIC_OAUTH_TOKEN_URL</span>=<span class="str">https://auth.${DOMAIN}/realms/infra/protocol/openid-connect/token</span>
+      - <span class="key">GF_AUTH_GENERIC_OAUTH_API_URL</span>=<span class="str">https://auth.${DOMAIN}/realms/infra/protocol/openid-connect/userinfo</span>
+      <span class="cmt"># Маппинг ролей Keycloak → роли Grafana</span>
+      - <span class="key">GF_AUTH_GENERIC_OAUTH_ROLE_ATTRIBUTE_PATH</span>=<span class="str">contains(roles[*], 'grafana-admin') && 'Admin' || 'Viewer'</span>
+      <span class="cmt"># Отключить возможность логина через пароль Grafana</span>
+      - <span class="key">GF_AUTH_DISABLE_LOGIN_FORM</span>=<span class="str">false</span>  <span class="cmt"># оставь true после отладки</span>
+      - <span class="key">GF_SERVER_DOMAIN</span>=<span class="str">grafana.${DOMAIN}</span>
+      - <span class="key">GF_SERVER_ROOT_URL</span>=<span class="str">https://grafana.${DOMAIN}</span>
+<div class="code-label">compose.yaml</div></code></pre>
+
+  <p>В Keycloak для client <code>grafana</code> нужно добавить mapper: <strong>Client Scopes → roles → Add mapper → User Realm Role</strong>, Token Claim Name: <code>roles</code>, Add to access token: ON.</p>
+
+  <!-- ============================== -->
+  <h2 id="jenkins"><span class="num">15</span>Jenkins — OIDC плагин</h2>
+
+  <p>В Jenkins нужен плагин <strong>OpenId Connect Authentication</strong>. Добавь его в Dockerfile:</p>
+
+<pre><code>RUN jenkins-plugin-cli --plugins \
+    <span class="str">oic-auth:latest</span> \
+    configuration-as-code:latest
+<div class="code-label">jenkins-server/Dockerfile</div></code></pre>
+
+  <p>Или через casc.yaml (рекомендуется для воспроизводимости):</p>
+
+<pre><code><span class="key">jenkins</span>:
+  <span class="key">securityRealm</span>:
+    <span class="key">oic</span>:
+      <span class="key">clientId</span>: <span class="str">"jenkins"</span>
+      <span class="key">clientSecret</span>: <span class="str">"${JENKINS_OIDC_SECRET}"</span>
+      <span class="key">wellKnownOpenIDConfigurationUrl</span>: <span class="str">"https://auth.krasobas.com/realms/infra/.well-known/openid-configuration"</span>
+      <span class="key">userNameField</span>: <span class="str">"preferred_username"</span>
+      <span class="key">emailFieldName</span>: <span class="str">"email"</span>
+      <span class="key">fullNameFieldName</span>: <span class="str">"name"</span>
+      <span class="key">groupsFieldName</span>: <span class="str">"groups"</span>
+      <span class="key">scopes</span>: <span class="str">"openid profile email"</span>
+      <span class="key">disableSslVerification</span>: <span class="kw">false</span>
+
+  <span class="key">authorizationStrategy</span>:
+    <span class="key">roleBased</span>:
+      <span class="cmt"># Задай соответствие групп Keycloak → роли Jenkins</span>
+<div class="code-label">jenkins-server/casc.yaml</div></code></pre>
+
+  <!-- ============================== -->
+  <h2 id="nexus"><span class="num">16</span>Nexus — OIDC плагин</h2>
+
+  <p>Nexus требует платный плагин <a href="https://github.com/flytreeleft/nexus3-keycloak-plugin" style="color:var(--accent)">nexus3-keycloak-plugin</a> (open source). Добавь в <code>nexus-server/Dockerfile</code>:</p>
+
+<pre><code><span class="kw">FROM</span> sonatype/nexus3:latest
+<span class="kw">ADD</span> https://github.com/flytreeleft/nexus3-keycloak-plugin/releases/download/\
+v0.6.0/nexus3-keycloak-plugin-0.6.0.jar \
+/opt/sonatype/nexus/deploy/
+<div class="code-label">nexus-server/Dockerfile</div></code></pre>
+
+  <p>После перезапуска в Nexus: Administration → Security → Realms → включи <strong>Keycloak Authentication Realm</strong>. Создай файл конфига:</p>
+
+<pre><code><span class="cmt">// keycloak.json</span>
+{
+  <span class="key">"realm"</span>: <span class="str">"infra"</span>,
+  <span class="key">"auth-server-url"</span>: <span class="str">"https://auth.krasobas.com"</span>,
+  <span class="key">"ssl-required"</span>: <span class="str">"external"</span>,
+  <span class="key">"resource"</span>: <span class="str">"nexus"</span>,
+  <span class="key">"credentials"</span>: {
+    <span class="key">"secret"</span>: <span class="str">"${NEXUS_OIDC_SECRET}"</span>
+  },
+  <span class="key">"use-resource-role-mappings"</span>: <span class="kw">true</span>
+}
+<div class="code-label">nexus-server/keycloak.json</div></code></pre>
+
+  <!-- ============================== -->
+  <h2 id="spring"><span class="num">17</span>Java / Spring — JWT validation</h2>
+
+  <p>Spring Boot сам всё делает — скачивает public key, верифицирует подпись, кладёт <code>Authentication</code> в контекст.</p>
+
+<pre><code><span class="cmt"># application.yml</span>
+<span class="key">spring</span>:
+  <span class="key">security</span>:
+    <span class="key">oauth2</span>:
+      <span class="key">resourceserver</span>:
+        <span class="key">jwt</span>:
+          <span class="cmt"># Spring автоматически скачает JWKS с этого URL</span>
+          <span class="key">jwk-set-uri</span>: <span class="str">https://auth.krasobas.com/realms/infra/protocol/openid-connect/certs</span>
+          <span class="key">issuer-uri</span>: <span class="str">https://auth.krasobas.com/realms/infra</span>
+<div class="code-label">application.yml</div></code></pre>
+
+<pre><code><span class="cmt">// pom.xml — добавь зависимость</span>
+<span class="tag">&lt;dependency&gt;</span>
+    <span class="tag">&lt;groupId&gt;</span>org.springframework.boot<span class="tag">&lt;/groupId&gt;</span>
+    <span class="tag">&lt;artifactId&gt;</span>spring-boot-starter-oauth2-resource-server<span class="tag">&lt;/artifactId&gt;</span>
+<span class="tag">&lt;/dependency&gt;</span>
+<div class="code-label">pom.xml</div></code></pre>
+
+<pre><code><span class="kw">@Configuration</span>
+<span class="kw">@EnableWebSecurity</span>
+<span class="kw">@EnableMethodSecurity</span>
+<span class="kw">public class</span> SecurityConfig {
+
+    <span class="kw">@Bean</span>
+    <span class="kw">public</span> SecurityFilterChain filterChain(HttpSecurity http) <span class="kw">throws</span> Exception {
+        http
+            .authorizeHttpRequests(auth -> auth
+                .requestMatchers(<span class="str">"/actuator/health"</span>).permitAll()
+                .anyRequest().authenticated()
+            )
+            .oauth2ResourceServer(oauth2 -> oauth2
+                .jwt(jwt -> jwt
+                    .jwtAuthenticationConverter(keycloakConverter())
+                )
+            );
+        <span class="kw">return</span> http.build();
+    }
+
+    <span class="kw">@Bean</span>
+    <span class="kw">public</span> JwtAuthenticationConverter keycloakConverter() {
+        <span class="cmt">// Читаем роли из realm_access.roles (Keycloak-специфично)</span>
+        JwtGrantedAuthoritiesConverter conv = <span class="kw">new</span> JwtGrantedAuthoritiesConverter();
+        conv.setAuthoritiesClaimName(<span class="str">"realm_access.roles"</span>);
+        conv.setAuthorityPrefix(<span class="str">"ROLE_"</span>);
+        JwtAuthenticationConverter jwtConv = <span class="kw">new</span> JwtAuthenticationConverter();
+        jwtConv.setJwtGrantedAuthoritiesConverter(conv);
+        <span class="kw">return</span> jwtConv;
+    }
+}
+<div class="code-label">SecurityConfig.java</div></code></pre>
+
+<pre><code><span class="cmt">// Использование в контроллере</span>
+<span class="kw">@RestController</span>
+<span class="kw">public class</span> ApiController {
+
+    <span class="kw">@GetMapping</span>(<span class="str">"/admin/data"</span>)
+    <span class="kw">@PreAuthorize</span>(<span class="str">"hasRole('admin')"</span>)
+    <span class="kw">public</span> ResponseEntity&lt;?&gt; adminData(<span class="kw">@AuthenticationPrincipal</span> Jwt jwt) {
+        String userId = jwt.getSubject();  <span class="cmt">// sub claim</span>
+        String email = jwt.getClaimAsString(<span class="str">"email"</span>);
+        <span class="kw">return</span> ResponseEntity.ok(Map.of(<span class="str">"user"</span>, userId, <span class="str">"email"</span>, email));
+    }
+}
+<div class="code-label">ApiController.java</div></code></pre>
+
+  <!-- ============================== -->
+  <h2 id="errors"><span class="num">18</span>Диагностика типичных ошибок</h2>
+
+  <table>
+    <tr><th>Симптом</th><th>Причина</th><th>Решение</th></tr>
+    <tr>
+      <td>Keycloak не стартует: "Key material not provided"</td>
+      <td>Забыт <code>KC_HTTP_ENABLED=true</code></td>
+      <td>Добавь env переменную</td>
+    </tr>
+    <tr>
+      <td>Infinite redirect loop после логина</td>
+      <td>Неверный <code>KC_HOSTNAME</code> или Keycloak генерирует http redirect вместо https</td>
+      <td>Проверь что <code>KC_HOSTNAME=https://auth.…</code> и <code>KC_PROXY_HEADERS=xforwarded</code></td>
+    </tr>
+    <tr>
+      <td><code>invalid_redirect_uri</code></td>
+      <td>Redirect URI в запросе не совпадает с настроенным в Client</td>
+      <td>Добавь точный URI в Valid Redirect URIs клиента</td>
+    </tr>
+    <tr>
+      <td>401 от API несмотря на токен</td>
+      <td>Неверный <code>iss</code> или <code>aud</code> в токене</td>
+      <td>Проверь <code>issuer-uri</code> в Spring config, <code>aud</code> должен совпадать с client_id</td>
+    </tr>
+    <tr>
+      <td>Роли не видны в Spring</td>
+      <td>Keycloak не включает роли в access_token</td>
+      <td>Добавь mapper в Client: Client Scopes → roles → User Realm Role → Add to access token</td>
+    </tr>
+    <tr>
+      <td>oauth2-proxy: "invalid session"</td>
+      <td><code>OAUTH2_PROXY_COOKIE_SECRET</code> изменился между рестартами</td>
+      <td>Зафиксируй secret в .env, не генерируй каждый раз</td>
+    </tr>
+    <tr>
+      <td>Keycloak не видит postgres</td>
+      <td>Контейнер не в правильной сети</td>
+      <td>Убедись что keycloak в <code>jenkins-net</code> (там живёт postgres)</td>
+    </tr>
+  </table>
+
+  <h3>Полезные debug-команды</h3>
+
+<pre><code><span class="cmt"># Декодировать JWT прямо в терминале</span>
+echo "eyJhb..." | cut -d. -f2 | base64 -d 2>/dev/null | python3 -m json.tool
+
+<span class="cmt"># Проверить OIDC discovery endpoint</span>
+curl https://auth.krasobas.com/realms/infra/.well-known/openid-configuration | jq .
+
+<span class="cmt"># Проверить публичные ключи</span>
+curl https://auth.krasobas.com/realms/infra/protocol/openid-connect/certs | jq .
+
+<span class="cmt"># Получить токен вручную (для тестирования API)</span>
+curl -X POST https://auth.krasobas.com/realms/infra/protocol/openid-connect/token \
+  -d "client_id=jenkins" \
+  -d "client_secret=YOUR_SECRET" \
+  -d "grant_type=client_credentials" | jq .access_token
+<div class="code-label">bash</div></code></pre>
+
+  <div class="callout callout-tip">
+    <strong>Порядок поднятия:</strong>
+    1. Запусти postgres → дождись healthcheck.
+    2. Запусти keycloak → дождись healthcheck (<code>/health/ready</code>).
+    3. Настрой realm + clients через UI или kcadm.
+    4. Запусти oauth2-proxy → проверь что он достучался до Keycloak.
+    5. Настрой Traefik роутеры.
+    6. Проверяй сервис за сервисом.
+  </div>
+
+  <hr class="divider">
+
+  <!-- ============================== -->
+  <!-- ЧАСТЬ III — АВТОМАТИЗАЦИЯ      -->
+  <!-- ============================== -->
+
+  <h2 id="philosophy"><span class="num">19</span>Философия "на берегу"</h2>
+
+  <p>Есть два подхода к настройке инфраструктуры. Первый: поднять контейнер, зайти в UI, покликать — всё работает. До первой миграции. До того как сервер умрёт в 3 ночи и нужно поднять всё с нуля. Второй: всё что можно — в файлы, в Git, в автоматику. Запуск на новой машине — один <code>make install && make up</code>.</p>
+
+  <p><strong>Keycloak поддерживает полный "on the shore" режим:</strong></p>
+
+  <ul>
+    <li><strong>Realm Import</strong> — JSON-файл с описанием всего realm: клиенты, роли, маперы, политики. При запуске с флагом <code>--import-realm</code> Keycloak импортирует его автоматически, если realm ещё не существует.</li>
+    <li><strong>Dockerfile</strong> — образ со встроенной оптимизацией (<code>kc.sh build</code>) стартует быстрее.</li>
+    <li><strong>Скрипты</strong> — генерация секретов, настройка до первого запуска.</li>
+    <li><strong>Makefile</strong> — единая точка входа для всех операций.</li>
+  </ul>
+
+  <div class="callout callout-tip">
+    <strong>Главный принцип:</strong> если ты что-то настроил в UI Keycloak, сразу экспортируй realm в JSON и закоммить. Иначе это знание существует только в БД и пропадёт при потере данных.
+  </div>
+
+  <p>Структура нового каталога:</p>
+
+<pre><code>keycloak-server/
+├── Dockerfile          <span class="cmt"># оптимизированный образ</span>
+├── realm-infra.json    <span class="cmt"># полный конфиг realm: clients, roles, mappers</span>
+└── themes/             <span class="cmt"># (опционально) кастомные темы логина</span>
+<div class="code-label">структура</div></code></pre>
+
+  <!-- ============================== -->
+  <h2 id="kc-dockerfile"><span class="num">20</span>keycloak-server/Dockerfile</h2>
+
+  <p>Стандартный образ Keycloak при каждом старте прогоняет сборку (<code>kc.sh build</code>) которая занимает 20–40 секунд. Кастомный Dockerfile выполняет build один раз при сборке образа — старт становится мгновенным. Это важно при перезапусках в продакшне.</p>
+
+<pre><code><span class="kw">FROM</span> quay.io/keycloak/keycloak:26.2 <span class="kw">AS</span> builder
+
+<span class="cmt"># Сборка оптимизированного образа</span>
+<span class="cmt"># Все KC_* переменные здесь — это build-time конфиг</span>
+<span class="kw">ENV</span> <span class="key">KC_DB</span>=postgres
+<span class="kw">ENV</span> <span class="key">KC_HTTP_ENABLED</span>=true
+<span class="kw">ENV</span> <span class="key">KC_PROXY_HEADERS</span>=xforwarded
+
+<span class="cmt"># Если есть кастомные провайдеры (плагины) — копируй сюда:</span>
+<span class="cmt"># COPY --chown=keycloak:keycloak providers/ /opt/keycloak/providers/</span>
+
+<span class="kw">RUN</span> /opt/keycloak/bin/kc.sh build
+
+<span class="cmt"># ── Финальный образ ──────────────────────────────────────────────</span>
+<span class="kw">FROM</span> quay.io/keycloak/keycloak:26.2
+
+<span class="kw">COPY</span> --from=builder /opt/keycloak/lib/quarkus/ /opt/keycloak/lib/quarkus/
+
+<span class="cmt"># Realm для автоматического импорта при первом запуске</span>
+<span class="kw">COPY</span> realm-infra.json /opt/keycloak/data/import/realm-infra.json
+
+<span class="cmt"># start --optimized — пропустить build, --import-realm — импорт при первом запуске</span>
+<span class="kw">ENTRYPOINT</span> ["/opt/keycloak/bin/kc.sh"]
+<span class="kw">CMD</span> ["start", "--optimized", "--import-realm"]
+<div class="code-label">keycloak-server/Dockerfile</div></code></pre>
+
+  <p>Обновлённый сервис в <code>compose.yaml</code>:</p>
+
+<pre><code>  <span class="key">keycloak</span>:
+    <span class="key">build</span>: <span class="str">./keycloak-server</span>   <span class="cmt"># вместо image: ...</span>
+    <span class="key">container_name</span>: <span class="str">keycloak</span>
+    <span class="key">restart</span>: <span class="str">unless-stopped</span>
+    <span class="cmt"># command убран — он теперь в Dockerfile CMD</span>
+    <span class="key">depends_on</span>:
+      <span class="key">postgres</span>:
+        <span class="key">condition</span>: <span class="str">service_healthy</span>
+    <span class="key">expose</span>:
+      - <span class="str">"8080"</span>
+    <span class="key">environment</span>:
+      - <span class="key">KC_DB</span>=<span class="str">postgres</span>
+      - <span class="key">KC_DB_URL</span>=<span class="str">jdbc:postgresql://postgres:5432/keycloak</span>
+      - <span class="key">KC_DB_USERNAME</span>=<span class="str">${POSTGRES_USER}</span>
+      - <span class="key">KC_DB_PASSWORD</span>=<span class="str">${KC_DB_PASSWORD}</span>
+      - <span class="key">KC_HOSTNAME</span>=<span class="str">https://auth.${DOMAIN}</span>
+      - <span class="key">KC_PROXY_HEADERS</span>=<span class="str">xforwarded</span>
+      - <span class="key">KC_HTTP_ENABLED</span>=<span class="str">true</span>
+      - <span class="key">KC_BOOTSTRAP_ADMIN_USERNAME</span>=<span class="str">${KC_ADMIN_USER}</span>
+      - <span class="key">KC_BOOTSTRAP_ADMIN_PASSWORD</span>=<span class="str">${KC_ADMIN_PASSWORD}</span>
+      - <span class="key">KC_LOG_LEVEL</span>=<span class="str">WARN</span>
+      - <span class="key">JAVA_OPTS_APPEND</span>=<span class="str">-Xms512m -Xmx768m</span>
+    <span class="key">networks</span>:
+      - proxy
+      - jenkins-net
+    <span class="key">healthcheck</span>:
+      <span class="key">test</span>: [<span class="str">"CMD-SHELL"</span>, <span class="str">"curl -sf http://localhost:9000/health/ready || exit 1"</span>]
+      <span class="key">interval</span>: <span class="str">30s</span>
+      <span class="key">timeout</span>: <span class="str">10s</span>
+      <span class="key">retries</span>: <span class="num">10</span>
+      <span class="key">start_period</span>: <span class="str">90s</span>
+<div class="code-label">compose.yaml</div></code></pre>
+
+  <!-- ============================== -->
+  <h2 id="realm-json"><span class="num">21</span>realm-infra.json — полный конфиг на берегу</h2>
+
+  <p>Это главный файл всей конфигурации. Один раз написал — и каждый новый деплой поднимает Keycloak уже с готовым realm, всеми клиентами и ролями. Если что-то меняешь в UI — экспортируй и обновляй этот файл.</p>
+
+  <div class="callout callout-warn">
+    <strong>Важно:</strong> секреты клиентов (<code>client_secret</code>) в realm JSON при экспорте <em>не включаются</em> по соображениям безопасности. После импорта нужно один раз зайти в Keycloak UI → Clients → Credentials и сгенерировать/скопировать секреты в <code>.env</code>. Или использовать <code>kcadm.sh</code> скрипт (показан ниже).
+  </div>
+
+<pre><code>{
+  <span class="key">"realm"</span>: <span class="str">"infra"</span>,
+  <span class="key">"enabled"</span>: <span class="kw">true</span>,
+  <span class="key">"displayName"</span>: <span class="str">"krasobas infrastructure"</span>,
+  <span class="key">"sslRequired"</span>: <span class="str">"external"</span>,
+  <span class="key">"registrationAllowed"</span>: <span class="kw">false</span>,
+  <span class="key">"loginWithEmailAllowed"</span>: <span class="kw">true</span>,
+  <span class="key">"bruteForceProtected"</span>: <span class="kw">true</span>,
+  <span class="key">"permanentLockout"</span>: <span class="kw">false</span>,
+  <span class="key">"maxFailureWaitSeconds"</span>: <span class="num">900</span>,
+  <span class="key">"failureFactor"</span>: <span class="num">10</span>,
+
+  <span class="cmt">// ── Время жизни токенов ────────────────────────────────────────</span>
+  <span class="key">"accessTokenLifespan"</span>: <span class="num">900</span>,          <span class="cmt">// 15 мин</span>
+  <span class="key">"ssoSessionMaxLifespan"</span>: <span class="num">36000</span>,      <span class="cmt">// 10 часов</span>
+  <span class="key">"offlineSessionMaxLifespan"</span>: <span class="num">5184000</span>, <span class="cmt">// 60 дней (refresh token)</span>
+
+  <span class="cmt">// ── Роли realm ─────────────────────────────────────────────────</span>
+  <span class="key">"roles"</span>: {
+    <span class="key">"realm"</span>: [
+      { <span class="key">"name"</span>: <span class="str">"infra-admin"</span>, <span class="key">"description"</span>: <span class="str">"Full infrastructure access"</span> },
+      { <span class="key">"name"</span>: <span class="str">"developer"</span>,   <span class="key">"description"</span>: <span class="str">"Developer access"</span> },
+      { <span class="key">"name"</span>: <span class="str">"viewer"</span>,      <span class="key">"description"</span>: <span class="str">"Read-only access"</span> }
+    ]
+  },
+
+  <span class="cmt">// ── Clients ────────────────────────────────────────────────────</span>
+  <span class="key">"clients"</span>: [
+    {
+      <span class="key">"clientId"</span>: <span class="str">"oauth2-proxy"</span>,
+      <span class="key">"enabled"</span>: <span class="kw">true</span>,
+      <span class="key">"publicClient"</span>: <span class="kw">false</span>,
+      <span class="key">"standardFlowEnabled"</span>: <span class="kw">true</span>,
+      <span class="key">"directAccessGrantsEnabled"</span>: <span class="kw">false</span>,
+      <span class="key">"redirectUris"</span>: [<span class="str">"https://oauth2.krasobas.com/oauth2/callback"</span>],
+      <span class="key">"webOrigins"</span>: [<span class="str">"https://oauth2.krasobas.com"</span>],
+      <span class="key">"protocolMappers"</span>: [
+        {
+          <span class="key">"name"</span>: <span class="str">"realm roles"</span>,
+          <span class="key">"protocol"</span>: <span class="str">"openid-connect"</span>,
+          <span class="key">"protocolMapper"</span>: <span class="str">"oidc-usermodel-realm-role-mapper"</span>,
+          <span class="key">"config"</span>: {
+            <span class="key">"claim.name"</span>: <span class="str">"roles"</span>,
+            <span class="key">"access.token.claim"</span>: <span class="str">"true"</span>,
+            <span class="key">"id.token.claim"</span>: <span class="str">"true"</span>,
+            <span class="key">"jsonType.label"</span>: <span class="str">"String"</span>,
+            <span class="key">"multivalued"</span>: <span class="str">"true"</span>
+          }
+        }
+      ]
+    },
+    {
+      <span class="key">"clientId"</span>: <span class="str">"grafana"</span>,
+      <span class="key">"enabled"</span>: <span class="kw">true</span>,
+      <span class="key">"publicClient"</span>: <span class="kw">false</span>,
+      <span class="key">"standardFlowEnabled"</span>: <span class="kw">true</span>,
+      <span class="key">"directAccessGrantsEnabled"</span>: <span class="kw">false</span>,
+      <span class="key">"redirectUris"</span>: [<span class="str">"https://grafana.krasobas.com/login/generic_oauth"</span>],
+      <span class="key">"protocolMappers"</span>: [
+        {
+          <span class="key">"name"</span>: <span class="str">"realm roles"</span>,
+          <span class="key">"protocol"</span>: <span class="str">"openid-connect"</span>,
+          <span class="key">"protocolMapper"</span>: <span class="str">"oidc-usermodel-realm-role-mapper"</span>,
+          <span class="key">"config"</span>: {
+            <span class="key">"claim.name"</span>: <span class="str">"roles"</span>,
+            <span class="key">"access.token.claim"</span>: <span class="str">"true"</span>,
+            <span class="key">"multivalued"</span>: <span class="str">"true"</span>,
+            <span class="key">"jsonType.label"</span>: <span class="str">"String"</span>
+          }
+        }
+      ]
+    },
+    {
+      <span class="key">"clientId"</span>: <span class="str">"jenkins"</span>,
+      <span class="key">"enabled"</span>: <span class="kw">true</span>,
+      <span class="key">"publicClient"</span>: <span class="kw">false</span>,
+      <span class="key">"standardFlowEnabled"</span>: <span class="kw">true</span>,
+      <span class="key">"directAccessGrantsEnabled"</span>: <span class="kw">false</span>,
+      <span class="key">"redirectUris"</span>: [<span class="str">"https://jenkins.krasobas.com/securityRealm/finishLogin"</span>]
+    },
+    {
+      <span class="key">"clientId"</span>: <span class="str">"nexus"</span>,
+      <span class="key">"enabled"</span>: <span class="kw">true</span>,
+      <span class="key">"publicClient"</span>: <span class="kw">false</span>,
+      <span class="key">"standardFlowEnabled"</span>: <span class="kw">true</span>,
+      <span class="key">"directAccessGrantsEnabled"</span>: <span class="kw">false</span>,
+      <span class="key">"redirectUris"</span>: [<span class="str">"https://nexus.krasobas.com/*"</span>]
+    }
+  ]
+}
+<div class="code-label">keycloak-server/realm-infra.json</div></code></pre>
+
+  <p>Экспортировать текущий realm в файл (после ручной настройки в UI):</p>
+
+<pre><code><span class="cmt"># Экспорт realm из работающего контейнера в файл</span>
+docker exec keycloak /opt/keycloak/bin/kc.sh export \
+  --dir /tmp/export \
+  --realm infra \
+  --users realm_file
+
+docker cp keycloak:/tmp/export/infra-realm.json \
+  ./keycloak-server/realm-infra.json
+
+echo "Не забудь закоммитить!"
+<div class="code-label">bash — экспорт realm</div></code></pre>
+
+  <!-- ============================== -->
+  <h2 id="makefile"><span class="num">22</span>Makefile — добавляем keycloak и oauth2-proxy</h2>
+
+  <p>Что меняется в существующем Makefile: добавляем два новых сервиса в список, дописываем таргеты в глобальные <code>install/up/down/restart</code>, и пишем <code>keycloak_install</code> который настраивает всё что нужно до первого запуска.</p>
+
+<pre><code><span class="cmt"># ── Добавить в переменную SERVICES ──────────────────────────────</span>
+SERVICES := nexus traefik jenkins wireguard website postgres \
+            oauth-exchange <span class="hl">keycloak oauth2-proxy</span>
+
+<span class="cmt"># ── Обновить глобальные таргеты ──────────────────────────────────</span>
+install: create_networks \
+         traefik_install \
+         jenkins_install \
+         website_install \
+         wireguard_install \
+         nexus_install \
+         <span class="hl">keycloak_install \
+         oauth2proxy_install \</span>
+         install_k3s
+
+up: traefik_up \
+    <span class="hl">keycloak_up \</span>
+    jenkins_up \
+    website_up \
+    wireguard_up \
+    postgres_up \
+    nexus_up \
+    oauth-exchange_up \
+    <span class="hl">oauth2proxy_up</span>
+
+down: ## Stop all containers (data preserved in volumes)
+	docker compose down
+
+restart: traefik_restart \
+         <span class="hl">keycloak_restart \</span>
+         jenkins_restart \
+         website_restart \
+         wireguard_restart \
+         nexus_restart \
+         oauth-exchange_restart \
+         <span class="hl">oauth2proxy_restart</span>
+<div class="code-label">Makefile — изменения в существующих таргетах</div></code></pre>
+
+<pre><code><span class="cmt"># ── Keycloak ─────────────────────────────────────────────────────</span>
+
+.PHONY: keycloak keycloak_install keycloak_up keycloak_down \
+        keycloak_restart keycloak_export keycloak_setup
+
+keycloak_install: <span class="cmt">## Prepare keycloak-server directory and realm file</span>
+	@mkdir -p keycloak-server
+	@<span class="cmt"># Генерируем секреты для clients если их ещё нет в .env</span>
+	@grep -q OAUTH2_PROXY_SECRET .env 2>/dev/null \
+		|| echo "OAUTH2_PROXY_SECRET=$$(openssl rand -hex 24)" >> .env \
+		&& echo "✓ OAUTH2_PROXY_SECRET set"
+	@grep -q OAUTH2_PROXY_COOKIE_SECRET .env 2>/dev/null \
+		|| echo "OAUTH2_PROXY_COOKIE_SECRET=$$(openssl rand -base64 32 | tr -d '\n')" >> .env \
+		&& echo "✓ OAUTH2_PROXY_COOKIE_SECRET set"
+	@grep -q GRAFANA_OIDC_SECRET .env 2>/dev/null \
+		|| echo "GRAFANA_OIDC_SECRET=$$(openssl rand -hex 24)" >> .env \
+		&& echo "✓ GRAFANA_OIDC_SECRET set"
+	@grep -q JENKINS_OIDC_SECRET .env 2>/dev/null \
+		|| echo "JENKINS_OIDC_SECRET=$$(openssl rand -hex 24)" >> .env \
+		&& echo "✓ JENKINS_OIDC_SECRET set"
+	@grep -q KC_DB_PASSWORD .env 2>/dev/null \
+		|| echo "KC_DB_PASSWORD=$$(openssl rand -hex 24)" >> .env \
+		&& echo "✓ KC_DB_PASSWORD set"
+	@grep -q KC_ADMIN_USER .env 2>/dev/null \
+		|| (echo "KC_ADMIN_USER=admin" >> .env && echo "✓ KC_ADMIN_USER set to 'admin'")
+	@grep -q KC_ADMIN_PASSWORD .env 2>/dev/null \
+		|| echo "KC_ADMIN_PASSWORD=$$(openssl rand -hex 16)" >> .env \
+		&& echo "✓ KC_ADMIN_PASSWORD generated"
+	@echo ""
+	@echo "✓ Keycloak install complete."
+	@echo "  realm-infra.json будет импортирован при первом 'make keycloak_up'"
+	@echo "  После первого запуска запусти: make keycloak_setup"
+
+keycloak_up: <span class="cmt">## Build and start Keycloak</span>
+	docker compose up -d --build keycloak
+
+keycloak_down: <span class="cmt">## Stop Keycloak</span>
+	docker compose stop keycloak
+
+keycloak_restart: <span class="cmt">## Rebuild and restart Keycloak</span>
+	docker compose up -d --build keycloak
+
+keycloak_export: <span class="cmt">## Export current realm to keycloak-server/realm-infra.json</span>
+	@echo "Exporting realm 'infra'..."
+	@docker exec keycloak /opt/keycloak/bin/kc.sh export \
+		--dir /tmp/kc-export \
+		--realm infra \
+		--users realm_file
+	@docker cp keycloak:/tmp/kc-export/infra-realm.json \
+		./keycloak-server/realm-infra.json
+	@docker exec keycloak rm -rf /tmp/kc-export
+	@echo "✓ Exported to keycloak-server/realm-infra.json"
+	@echo "  Rebuild image to bake it in: make keycloak_restart"
+
+keycloak_setup: <span class="cmt">## Apply client secrets from .env to Keycloak via kcadm</span>
+	@echo "Configuring client secrets in Keycloak..."
+	@docker exec keycloak /opt/keycloak/bin/kcadm.sh config credentials \
+		--server http://localhost:8080 \
+		--realm master \
+		--user $$(grep KC_ADMIN_USER .env | cut -d= -f2) \
+		--password $$(grep KC_ADMIN_PASSWORD .env | cut -d= -f2)
+	@docker exec keycloak /opt/keycloak/bin/kcadm.sh update \
+		clients/$$(docker exec keycloak /opt/keycloak/bin/kcadm.sh get clients \
+			-r infra --fields id,clientId \
+			| python3 -c "import sys,json; \
+			  [print(c['id']) for c in json.load(sys.stdin) if c['clientId']=='oauth2-proxy']") \
+		-r infra -s secret=$$(grep OAUTH2_PROXY_SECRET .env | cut -d= -f2)
+	@echo "✓ oauth2-proxy secret applied"
+	@docker exec keycloak /opt/keycloak/bin/kcadm.sh update \
+		clients/$$(docker exec keycloak /opt/keycloak/bin/kcadm.sh get clients \
+			-r infra --fields id,clientId \
+			| python3 -c "import sys,json; \
+			  [print(c['id']) for c in json.load(sys.stdin) if c['clientId']=='grafana']") \
+		-r infra -s secret=$$(grep GRAFANA_OIDC_SECRET .env | cut -d= -f2)
+	@echo "✓ grafana secret applied"
+	@docker exec keycloak /opt/keycloak/bin/kcadm.sh update \
+		clients/$$(docker exec keycloak /opt/keycloak/bin/kcadm.sh get clients \
+			-r infra --fields id,clientId \
+			| python3 -c "import sys,json; \
+			  [print(c['id']) for c in json.load(sys.stdin) if c['clientId']=='jenkins']") \
+		-r infra -s secret=$$(grep JENKINS_OIDC_SECRET .env | cut -d= -f2)
+	@echo "✓ jenkins secret applied"
+	@echo ""
+	@echo "✓ All client secrets synced. Restart dependent services:"
+	@echo "  make oauth2proxy_restart && make grafana_restart && make jenkins_restart"
+
+<span class="cmt"># ── oauth2-proxy ──────────────────────────────────────────────────</span>
+
+.PHONY: oauth2proxy oauth2proxy_install oauth2proxy_up \
+        oauth2proxy_down oauth2proxy_restart
+
+oauth2proxy_install: <span class="cmt">## Check that required secrets exist in .env</span>
+	@grep -q OAUTH2_PROXY_SECRET .env 2>/dev/null \
+		&amp;&amp; echo "✓ OAUTH2_PROXY_SECRET present" \
+		|| echo "⚠ Run 'make keycloak_install' first"
+	@grep -q OAUTH2_PROXY_COOKIE_SECRET .env 2>/dev/null \
+		&amp;&amp; echo "✓ OAUTH2_PROXY_COOKIE_SECRET present" \
+		|| echo "⚠ Run 'make keycloak_install' first"
+
+oauth2proxy_up: <span class="cmt">## Start oauth2-proxy</span>
+	docker compose up -d oauth2-proxy
+
+oauth2proxy_down: <span class="cmt">## Stop oauth2-proxy</span>
+	docker compose stop oauth2-proxy
+
+oauth2proxy_restart: <span class="cmt">## Restart oauth2-proxy</span>
+	docker compose restart oauth2-proxy
+<div class="code-label">Makefile — новые таргеты</div></code></pre>
+
+  <p>Полный flow первого деплоя:</p>
+
+<pre><code><span class="cmt"># 1. Один раз — подготовить всё на берегу</span>
+make install
+
+<span class="cmt"># 2. Поднять postgres и keycloak (realm импортируется автоматически)</span>
+make postgres_up
+make keycloak_up
+<span class="cmt"># Подождать healthcheck — keycloak стартует ~60 сек</span>
+docker compose ps keycloak
+
+<span class="cmt"># 3. Прописать секреты клиентов (один раз после первого запуска)</span>
+make keycloak_setup
+
+<span class="cmt"># 4. Поднять остальное</span>
+make up
+
+<span class="cmt"># ─────────────────────────────────────────────────────</span>
+<span class="cmt"># При следующем деплое на новой машине — просто:</span>
+make install &amp;&amp; make up
+<span class="cmt"># keycloak_setup больше не нужен — секреты уже в .env</span>
+<div class="code-label">bash — порядок деплоя</div></code></pre>
+
+  <!-- ============================== -->
+  <h2 id="secrets"><span class="num">23</span>Управление секретами</h2>
+
+  <p>Все секреты живут в <code>.env</code>. Файл <strong>не коммитится в Git</strong> — только <code>env.example</code> с заглушками. <code>make keycloak_install</code> генерирует секреты автоматически при первом запуске.</p>
+
+<pre><code><span class="cmt"># .env — добавь эти переменные</span>
+
+<span class="cmt"># Keycloak admin (bootstrap — работает только при первом запуске)</span>
+<span class="key">KC_ADMIN_USER</span>=<span class="str">admin</span>
+<span class="key">KC_ADMIN_PASSWORD</span>=<span class="str">генерируется make keycloak_install</span>
+<span class="key">KC_DB_PASSWORD</span>=<span class="str">генерируется make keycloak_install</span>
+
+<span class="cmt"># Client secrets — синхронизируются с Keycloak через make keycloak_setup</span>
+<span class="key">OAUTH2_PROXY_SECRET</span>=<span class="str">генерируется make keycloak_install</span>
+<span class="key">OAUTH2_PROXY_COOKIE_SECRET</span>=<span class="str">генерируется make keycloak_install</span>
+<span class="key">GRAFANA_OIDC_SECRET</span>=<span class="str">генерируется make keycloak_install</span>
+<span class="key">JENKINS_OIDC_SECRET</span>=<span class="str">генерируется make keycloak_install</span>
+<div class="code-label">.env</div></code></pre>
+
+<pre><code><span class="cmt"># env.example — коммитить в Git</span>
+<span class="key">KC_ADMIN_USER</span>=
+<span class="key">KC_ADMIN_PASSWORD</span>=
+<span class="key">KC_DB_PASSWORD</span>=
+<span class="key">OAUTH2_PROXY_SECRET</span>=
+<span class="key">OAUTH2_PROXY_COOKIE_SECRET</span>=
+<span class="key">GRAFANA_OIDC_SECRET</span>=
+<span class="key">JENKINS_OIDC_SECRET</span>=
+<div class="code-label">env.example</div></code></pre>
+
+  <div class="callout callout-danger">
+    <strong>OAUTH2_PROXY_COOKIE_SECRET нельзя менять</strong> после того как пользователи залогинились. Смена этого секрета инвалидирует все активные сессии — все будут разлогинены. Зафиксируй его один раз и не трогай.
+  </div>
+
+  <!-- ============================== -->
+  <h2 id="migration"><span class="num">24</span>Миграция и бэкап</h2>
+
+  <p>Добавь в Makefile таргеты для резервного копирования и восстановления:</p>
+
+<pre><code><span class="cmt"># ── Backup / Restore ──────────────────────────────────────────────</span>
+
+.PHONY: backup restore
+
+backup: <span class="cmt">## Backup postgres data + keycloak realm export</span>
+	@mkdir -p backups
+	@echo "Backing up postgres..."
+	@docker exec postgres pg_dumpall -U $$(grep POSTGRES_USER .env | cut -d= -f2) \
+		| gzip > backups/postgres-$$(date +%Y%m%d-%H%M).sql.gz
+	@echo "Exporting keycloak realm..."
+	@$(MAKE) --no-print-directory keycloak_export
+	@echo "✓ Backup complete: backups/ + keycloak-server/realm-infra.json"
+
+restore: <span class="cmt">## Restore postgres from latest backup (DESTRUCTIVE)</span>
+	@read -p "Restore from which file? (backups/): " f && \
+	  docker exec -i postgres psql \
+	    -U $$(grep POSTGRES_USER .env | cut -d= -f2) \
+	    < <(zcat $$f)
+	@echo "✓ Postgres restored. Restart keycloak: make keycloak_restart"
+<div class="code-label">Makefile — backup таргеты</div></code></pre>
+
+  <p>Что хранить в Git:</p>
+
+  <table>
+    <tr><th>Файл</th><th>В Git?</th><th>Почему</th></tr>
+    <tr><td><code>keycloak-server/realm-infra.json</code></td><td>✅ Да</td><td>Вся конфигурация realm — должна воспроизводиться</td></tr>
+    <tr><td><code>keycloak-server/Dockerfile</code></td><td>✅ Да</td><td>Описание образа</td></tr>
+    <tr><td><code>.env</code></td><td>❌ Нет</td><td>Содержит секреты</td></tr>
+    <tr><td><code>env.example</code></td><td>✅ Да</td><td>Шаблон без значений</td></tr>
+    <tr><td><code>backups/</code></td><td>❌ Нет</td><td>Слишком большие, в <code>.gitignore</code></td></tr>
+    <tr><td><code>traefik-server/acme.json</code></td><td>❌ Нет</td><td>TLS сертификаты, секретный файл</td></tr>
+  </table>
+
+</main>
+</div>
+
+<script>
+const links = document.querySelectorAll('nav a');
+const sections = document.querySelectorAll('h2[id], h3[id]');
+
+const obs = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      links.forEach(l => l.classList.remove('active'));
+      const active = document.querySelector(`nav a[href="#${e.target.id}"]`);
+      if (active) active.classList.add('active');
+    }
+  });
+}, { threshold: 0.6, rootMargin: '-10% 0px -70% 0px' });
+
+sections.forEach(s => obs.observe(s));
+</script>
+</body>
+</html>

@@ -1,0 +1,1146 @@
+
+Job4j
+Практика. Ревью. Результат.
+
+Job4j
+→
+Уроки
+→
+4. Сеньор
+→
+4.8. DevOps v.1
+→
+4.8.6. Testcontainer | Интеграционные тесты с Kafka
+→
+Docker в Windows | WSL
+Docker в Windows | WSL [#505369]
+1 мин.
+Новая
+Красов Василий[#404224]
+6 дней 18 часов 48 сек.
+0
+0
+Настало время поговорить о вашем компьютере. Точнее, о вашей операционной системе. Это единственный урок, в котором вам нужно особое окружение, чтобы выполнить дальнейшие задания.
+
+В этом блоке мы будем говорить про интеграционные тесты. Настоящие интеграционные тесты, а не псевдоэмуляции. Чтобы они были действительно полноценными, нам требуется определённая среда каждый раз, когда мы запускаем тест.
+
+В других уроках про интеграционные тесты и работу с базой данных мы использовали легковесные базы наподобие H2. Они действительно запускаются и создают в памяти полноценную базу, но если вы используете PostgreSQL как основную базу, то ваши тесты будут проверять поведение другой СУБД. Кроме того, при использовании особенностей PostgreSQL вы просто не сможете выполнить тесты на базе H2.
+
+Чтобы решить эту задачу, нам нужно использовать Docker. Поэтому в этом уроке мы будем устанавливать Docker на Windows.
+
+Переходим на официальный сайт и проверяем требования к вашей ОС.
+Вы должны использовать Windows 10 или 11.
+
+Далее необходимо установить или обновить WSL.
+Делаем это по инструкции.
+
+Затем скачиваем и устанавливаем Docker Desktop for Windows.
+
+После установки Docker Desktop запустите его и откройте консоль.
+
+Проверьте версию Docker:
+
+1
+C:\Users\parsentev>docker --version
+2
+Docker version 27.4.0, build bde2b89
+3
+​
+Задание
+Установите WSL.
+Установите Docker Desktop for Windows.
+Запустите образ hello-world. Отправьте на проверку вывод команд:
+1
+C:\Users\parsentev>docker images
+2
+REPOSITORY            TAG         IMAGE ID       CREATED         SIZE
+3
+postgres              16-alpine   aba1fab94626   5 weeks ago     393MB
+4
+testcontainers/ryuk   0.11.0      2eaec4fc2cf1   2 months ago    28.3MB
+5
+hello-world           latest      5b3cc85e16e3   20 months ago   24.4kB
+6
+openjdk               latest      9b448de897d2   23 months ago   727MB
+7
+​
+
+Docker в Windows | WSL [#505369]
+Недавно решали
+Konstantin Galkin 27.01.2026 07:55
+il.nur86@mail.ru 29.12.2025 15:52
+Екатерина 29.12.2025 15:44
+Сергей Ashley_Sunshine 21.10.2025 18:27
+Дмитрий Колеснев 19.07.2025 19:00
+Понравилось задание?
+Поставьте понравилось или нет. Эта оценка позволяет нам улучшать проект Job4j.
+0
+0
+Обсуждения
+Эти комментарии доступны всем ученикам. Поделитесь своим мнением о задаче, полезными ссылками, рекомендациями по решению. Не скидывайте решения целиком!
+Job4j
+Практическое обучение разработке
+© Job4j. Все права защищены.
+Договор оферты
+Политика конфиденциальности
+Разделы
+Курсы
+Как устроено
+Отзывы
+FAQ
+Ссылки
+Войти
+Каталог курсов
+О проекте
+Контакты
+
+
+Job4j
+Практика. Ревью. Результат.
+
+Job4j
+→
+Уроки
+→
+4. Сеньор
+→
+4.8. DevOps v.1
+→
+4.8.6. Testcontainer | Интеграционные тесты с Kafka
+→
+Testcontainers | Интеграционный тесты в Gradle
+Testcontainers | Интеграционный тесты в Gradle [#505370]
+2 мин.
+Новая
+Красов Василий[#404224]
+20 дней 11 часов 34 сек.
+1
+0
+В этом уроке мы начнем использовать Testcontainers.
+
+Что такое Testcontainers - это проект, который содержит библиотеки для интеграции с Docker.
+Каждый раз Testcontainers поднимает необходимое окружение в Docker контейнере и подставляет его к вашему проекту.
+Например, вы можете проверить работу слоя персистенции в точности на той же базе, что и ваша производственная база, а не заменять ее на H2.
+
+Вначале мы создадим папку для хранения интеграционных тестов. Интеграционные тесты занимают больше времени по сравнению с модульными. Поэтому их стоит вынести в отдельный этап в pipeline.
+
+Откройте проект job4j_devops.
+
+Создаде папку
+
+src/intergrationTest/java
+Откройте gradle.build.kts и внести следующие изменения
+
+Создадим объект для хранения исходного интеграционных тестов.
+
+1
+val integrationTest by sourceSets.creating {
+2
+    java {
+3
+        srcDir("src/integrationTest/java")
+4
+    }
+5
+    resources {
+6
+        srcDir("src/integrationTest/resources")
+7
+    }
+8
+​
+9
+    // Let the integrationTest classpath include the main and test outputs
+10
+    compileClasspath += sourceSets["main"].output + sourceSets["test"].output
+11
+    runtimeClasspath += sourceSets["main"].output + sourceSets["test"].output
+12
+}
+Подключим к ним зависимости для тестирования
+
+1
+val integrationTestImplementation by configurations.getting {
+2
+    extendsFrom(configurations["testImplementation"])
+3
+}
+4
+val integrationTestRuntimeOnly by configurations.getting {
+5
+    extendsFrom(configurations["testRuntimeOnly"])
+6
+}
+Создадим отдельную задачу для запуска интеграционных тестов
+
+1
+tasks.register<Test>("integrationTest") {
+2
+    description = "Runs the integration tests."
+3
+    group = "verification"
+4
+​
+5
+    testClassesDirs = integrationTest.output.classesDirs
+6
+    classpath = integrationTest.runtimeClasspath
+7
+​
+8
+    // Usually run after regular unit tests
+9
+    shouldRunAfter(tasks.test)
+10
+}
+Добавим ее в группу check
+
+1
+tasks.check {
+2
+    dependsOn("integrationTest")
+3
+}
+Теперь добавим зависимости для Testcontainers.
+
+1
+testImplementation("org.testcontainers:postgresql:1.20.4")
+И создадим псевдотест.
+
+Обратите внимание, что его нужно создать в папку src/intergrationTest/java
+
+1
+package ru.job4j.devops.repository;
+2
+​
+3
+import org.junit.jupiter.api.AfterAll;
+4
+import org.junit.jupiter.api.BeforeAll;
+5
+import org.junit.jupiter.api.Test;
+6
+import org.testcontainers.containers.PostgreSQLContainer;
+7
+​
+8
+class TestContainersTest {
+9
+    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
+10
+            "postgres:16-alpine"
+11
+    );
+12
+​
+13
+    @BeforeAll
+14
+    static void beforeAll() {
+15
+        postgres.start();
+16
+​
+17
+    }
+18
+​
+19
+    @AfterAll
+20
+    static void afterAll() {
+21
+        postgres.stop();
+22
+    }
+23
+​
+24
+    @Test
+25
+    public void whenSaveUser() {
+26
+        System.out.println(postgres.getJdbcUrl());
+27
+        System.out.println(postgres.getUsername());
+28
+        System.out.println(postgres.getPassword());
+29
+    }
+30
+}
+
+Запустите и проверьте его работу
+
+gradle integrationTest
+
+
+Задание
+
+1. Подключите Testcontainers к проекту devops.
+
+2. Выделите отдельную папку для хранения интеграционных текстов src/integrationTest.
+
+3. Создайте элементарный тест с Testcontiners.
+
+
+Testcontainers | Интеграционный тесты в Gradle [#505370]
+Недавно решали
+Konstantin Galkin 29.01.2026 14:16
+Сергей Ashley_Sunshine 24.01.2026 16:50
+Екатерина 14.01.2026 16:20
+il.nur86@mail.ru 14.01.2026 16:07
+Дмитрий Колеснев 04.11.2025 18:41
+Понравилось задание?
+Поставьте понравилось или нет. Эта оценка позволяет нам улучшать проект Job4j.
+1
+0
+Обсуждения
+Эти комментарии доступны всем ученикам. Поделитесь своим мнением о задаче, полезными ссылками, рекомендациями по решению. Не скидывайте решения целиком!
+Job4j
+Практическое обучение разработке
+© Job4j. Все права защищены.
+Договор оферты
+Политика конфиденциальности
+Разделы
+Курсы
+Как устроено
+Отзывы
+FAQ
+Ссылки
+Войти
+Каталог курсов
+О проекте
+Контакты
+
+
+
+Job4j
+Практика. Ревью. Результат.
+
+Job4j
+→
+Уроки
+→
+4. Сеньор
+→
+4.8. DevOps v.1
+→
+4.8.6. Testcontainer | Интеграционные тесты с Kafka
+→
+Spring JPA и Testcontainers
+Spring JPA и Testcontainers [#505371]
+3 мин.
+Новая
+Красов Василий[#404224]
+17 дней 20 часов 44 сек.
+0
+0
+В этом уроке мы напишем тест для слоя репозиториев.
+Смысл теста крайне прост:
+
+Testcontainers поднимет сервер с PostgreSQL.
+Настройки контейнера передаются в DataSource.
+Так как Testcontainers поднимает контейнер только во время запуска теста, настройки нужно загружать динамически.
+Давайте начнем.
+
+Создадим объект entity User.
+
+1
+package ru.job4j.devops.models;
+2
+​
+3
+import lombok.Data;
+4
+import lombok.NoArgsConstructor;
+5
+import jakarta.persistence.*;
+6
+​
+7
+@Data
+8
+@NoArgsConstructor
+9
+@Entity
+10
+@Table(name = "users")
+11
+public class User {
+12
+    @Id
+13
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+14
+    private Long id;
+15
+    private String name;
+16
+}
+17
+​
+Создадим репозиторий.
+
+1
+package ru.job4j.devops.repository;
+2
+​
+3
+import org.springframework.data.repository.CrudRepository;
+4
+import ru.job4j.devops.models.User;
+5
+​
+6
+public interface UserRepository extends CrudRepository<User, Long> {
+7
+}
+8
+​
+Напишем тест. Напоминаю, что интеграционные тесты мы располагаем в папке src/integrationTest/java.
+
+1
+package ru.job4j.devops.repository;
+2
+​
+3
+import org.junit.jupiter.api.AfterAll;
+4
+import org.junit.jupiter.api.BeforeAll;
+5
+import org.junit.jupiter.api.Test;
+6
+import org.springframework.beans.factory.annotation.Autowired;
+7
+import org.springframework.boot.test.context.SpringBootTest;
+8
+import org.springframework.test.context.DynamicPropertyRegistry;
+9
+import org.springframework.test.context.DynamicPropertySource;
+10
+import org.testcontainers.containers.PostgreSQLContainer;
+11
+import ru.job4j.devops.models.User;
+12
+​
+13
+import static org.assertj.core.api.Assertions.assertThat;
+14
+​
+15
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+16
+class UserRepositoryTest {
+17
+    private static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
+18
+            "postgres:16-alpine"
+19
+    ).withReuse(true);
+20
+​
+21
+    @Autowired
+22
+    private UserRepository userRepository;
+23
+​
+24
+    @DynamicPropertySource
+25
+    public static void configureProperties(DynamicPropertyRegistry registry) {
+26
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+27
+        registry.add("spring.datasource.username", postgres::getUsername);
+28
+        registry.add("spring.datasource.password", postgres::getPassword);
+29
+    }
+30
+​
+31
+    @BeforeAll
+32
+    static void beforeAll() {
+33
+        postgres.start();
+34
+    }
+35
+​
+36
+    @AfterAll
+37
+    static void afterAll() {
+38
+        postgres.stop();
+39
+    }
+40
+​
+41
+    @Test
+42
+    public void whenSaveUser() {
+43
+        var user = new User();
+44
+        user.setName("Job4j");
+45
+        userRepository.save(user);
+46
+        var foundUser = userRepository.findById(user.getId());
+47
+        assertThat(foundUser).isPresent();
+48
+        assertThat(foundUser.get().getName()).isEqualTo("Job4j");
+49
+    }
+50
+}
+51
+​
+Вначале нам нужно загрузить настройки в контекст Spring.
+
+1
+@DynamicPropertySource
+2
+public static void configureProperties(DynamicPropertyRegistry registry) {
+3
+    registry.add("spring.datasource.url", postgres::getJdbcUrl);
+4
+    registry.add("spring.datasource.username", postgres::getUsername);
+5
+    registry.add("spring.datasource.password", postgres::getPassword);
+6
+}
+7
+​
+После этого Spring Boot выполнит загрузку Liquibase и создаст необходимую структуру. Подчеркну этот момент. Так как Spring JPA использует Hibernate, можно попросить Hibernate автоматически создавать и обновлять схемы, но так делать не нужно, так как созданные схемы будут отличаться от тех, которые вы прописываете через Liquibase. Поэтому всегда используйте библиотеки миграции, а не автоматическую генерацию схем за счет Hibernate.
+
+Далее, при каждом запуске тест-метода, мы будем перезапускать контейнер. Этот сценарий удобен, чтобы не заботиться об очистке данных, но он работает медленно. Мы также обсудим, как можно ускорить работу Testcontainers.
+
+1
+@BeforeAll
+2
+    static void beforeAll() {
+3
+        postgres.start();
+4
+    }
+5
+​
+6
+@AfterAll
+7
+    static void afterAll() {
+8
+        postgres.stop();
+9
+    }
+10
+​
+И теперь сам тест. Мы просто проверим интерфейс UserRepository.
+
+1
+@Test
+2
+    public void whenSaveUser() {
+3
+        var user = new User();
+4
+        user.setName("Job4j");
+5
+        userRepository.save(user);
+6
+        var foundUser = userRepository.findById(user.getId());
+7
+        assertThat(foundUser).isPresent();
+8
+        assertThat(foundUser.get().getName()).isEqualTo("Job4j");
+9
+    }
+10
+​
+Убедитесь, что у вас запущен Docker Desktop, а затем запустите Gradle:
+
+1
+gradle integrationTest
+2
+​
+1
+BUILD SUCCESSFUL in 1m 16s
+2
+5 actionable tasks: 2 executed, 3 up-to-date
+3
+​
+Даже простой тест занимает более 1 минуты. Это значительное время, если сравнивать с модульными тестами. Однако если сравнивать с ручным тестированием, то тестирование выполняется мгновенно.
+
+Задание:
+
+Создайте сервис CalcService с методом add(User user, int first, int second). Метод должен сложить first и second и записать результат в таблицу calc_events(user_id, first, second, result, createDate, type).
+Создайте скрипт в Liquibase для инициализации таблицы.
+Создайте модель CalcEvent.
+Напишите интеграционный тест для класса CalcService.
+Загрузите изменения в репозиторий. Оставьте ссылку на коммит.
+
+Spring JPA и Testcontainers [#505371]
+Недавно решали
+Сергей Ashley_Sunshine 02.02.2026 17:30
+Екатерина 16.01.2026 13:06
+il.nur86@mail.ru 14.01.2026 16:09
+Дмитрий Колеснев 04.09.2025 13:45
+Dmitriy_Avdoshin 15.07.2025 16:42
+Понравилось задание?
+Поставьте понравилось или нет. Эта оценка позволяет нам улучшать проект Job4j.
+0
+0
+Обсуждения
+Эти комментарии доступны всем ученикам. Поделитесь своим мнением о задаче, полезными ссылками, рекомендациями по решению. Не скидывайте решения целиком!
+Job4j
+Практическое обучение разработке
+© Job4j. Все права защищены.
+Договор оферты
+Политика конфиденциальности
+Разделы
+Курсы
+Как устроено
+Отзывы
+FAQ
+Ссылки
+Войти
+Каталог курсов
+О проекте
+Контакты
+
+
+Job4j
+Практика. Ревью. Результат.
+
+Job4j
+→
+Уроки
+→
+4. Сеньор
+→
+4.8. DevOps v.1
+→
+4.8.6. Testcontainer | Интеграционные тесты с Kafka
+→
+Тестирование асинхронных событий | Kafka | Testcontainers
+Тестирование асинхронных событий | Kafka | Testcontainers [#505372]
+3 мин.
+Новая
+Красов Василий[#404224]
+13 дней 22 часов 28 сек.
+0
+0
+В этом уроке мы рассмотрим ситуацию с тестированием асинхронных событий. Проблему с окружением мы решаем за счет Testcontainers. Но при работе с Kafka у нас появляются асинхронные события, а их нельзя тестировать последовательно.
+
+Тестирование асинхронных событий сводится к периодической проверке состояний. В качестве основной библиотеки для этого мы будем использовать Awaitility: http://www.awaitility.org/
+
+Вначале добавим зависимости в gradle.build.kts:
+
+1
+implementation("org.springframework.kafka:spring-kafka")
+2
+testImplementation("org.awaitility:awaitility")
+3
+testImplementation("org.testcontainers:kafka:1.20.4")
+4
+​
+Пропишем настройки для работы с Kafka:
+
+1
+## Kafka config
+2
+spring.kafka.bootstrap-servers=localhost:9092
+3
+spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
+4
+spring.kafka.producer.value-serializer=org.springframework.kafka.support.serializer.JsonSerializer
+5
+​
+6
+spring.kafka.consumer.group-id=job4j
+7
+spring.kafka.consumer.auto-offset-reset=latest
+8
+spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
+9
+spring.kafka.consumer.value-deserializer=org.springframework.kafka.support.serializer.JsonDeserializer
+10
+spring.kafka.consumer.properties.spring.json.trusted.packages=ru.job4j.devops.models
+11
+​
+Создадим слушателя:
+
+1
+package ru.job4j.devops.listener;
+2
+​
+3
+import lombok.AllArgsConstructor;
+4
+import lombok.extern.slf4j.Slf4j;
+5
+import org.springframework.kafka.annotation.KafkaListener;
+6
+import org.springframework.stereotype.Component;
+7
+import ru.job4j.devops.models.User;
+8
+import ru.job4j.devops.repository.UserRepository;
+9
+​
+10
+@Component
+11
+@AllArgsConstructor
+12
+@Slf4j
+13
+public class UserSignUpEventListener {
+14
+​
+15
+    private final UserRepository userRepository;
+16
+​
+17
+    @KafkaListener(topics = "signup", groupId = "job4j")
+18
+    public void signup(User user) {
+19
+        log.debug("Received user: {}", user.getName());
+20
+        userRepository.save(user);
+21
+    }
+22
+}
+23
+​
+Предположим, что мы используем очередь для регистрации новых пользователей. Добавим в репозиторий метод поиска пользователя по имени:
+
+1
+public interface UserRepository extends CrudRepository<User, Long> {
+2
+    Optional<User> findByName(String name);
+3
+}
+4
+​
+И теперь напишем тест:
+
+1
+package ru.job4j.devops.listener;
+2
+​
+3
+import org.junit.jupiter.api.AfterAll;
+4
+import org.junit.jupiter.api.BeforeAll;
+5
+import org.junit.jupiter.api.Test;
+6
+import org.springframework.beans.factory.annotation.Autowired;
+7
+import org.springframework.boot.test.context.SpringBootTest;
+8
+import org.springframework.kafka.core.KafkaTemplate;
+9
+import org.springframework.test.context.DynamicPropertyRegistry;
+10
+import org.springframework.test.context.DynamicPropertySource;
+11
+import org.testcontainers.containers.PostgreSQLContainer;
+12
+import org.testcontainers.kafka.KafkaContainer;
+13
+import org.testcontainers.utility.DockerImageName;
+14
+import ru.job4j.devops.models.User;
+15
+import ru.job4j.devops.repository.UserRepository;
+16
+​
+17
+import java.time.Duration;
+18
+​
+19
+import static java.util.concurrent.TimeUnit.SECONDS;
+20
+import static org.assertj.core.api.Assertions.assertThat;
+21
+import static org.awaitility.Awaitility.await;
+22
+​
+23
+@SpringBootTest
+24
+class UserSignUpEventListenerTest {
+25
+    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
+26
+            "postgres:16-alpine"
+27
+    );
+28
+​
+29
+    private static final KafkaContainer kafka = new KafkaContainer(
+30
+            DockerImageName.parse("apache/kafka:3.7.2")
+31
+    );
+32
+​
+33
+    @Autowired
+34
+    private KafkaTemplate<String, Object> kafkaTemplate;
+35
+​
+36
+    @Autowired
+37
+    private UserRepository userRepository;
+38
+​
+39
+    @BeforeAll
+40
+    static void beforeAll() {
+41
+        postgres.start();
+42
+        kafka.start();
+43
+    }
+44
+​
+45
+    @AfterAll
+46
+    static void afterAll() {
+47
+        postgres.stop();
+48
+        kafka.stop();
+49
+    }
+50
+​
+51
+    @DynamicPropertySource
+52
+    public static void configureProperties(DynamicPropertyRegistry registry) {
+53
+        registry.add("spring.kafka.consumer.auto-offset-reset", () -> "earliest");
+54
+        registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
+55
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+56
+        registry.add("spring.datasource.username", postgres::getUsername);
+57
+        registry.add("spring.datasource.password", postgres::getPassword);
+58
+    }
+59
+​
+60
+    @Test
+61
+    void whenSignupNewMember() {
+62
+        var user = new User();
+63
+        user.setName("Job4j new member : " + System.nanoTime());
+64
+        kafkaTemplate.send("signup", user);
+65
+        await()
+66
+                .pollInterval(Duration.ofSeconds(3))
+67
+                .atMost(10, SECONDS)
+68
+                .untilAsserted(() -> {
+69
+                    var optionalUser = userRepository.findByName(user.getName());
+70
+                    assertThat(optionalUser).isPresent();
+71
+                });
+72
+    }
+73
+}
+74
+​
+Разберем важные моменты в тесте:
+
+В данном тесте у нас сразу два внешних ресурса: база данных и Kafka. Поэтому нам нужно поднять два контейнера.
+
+Далее мы также передаем настройки этих контейнеров в контекст Spring:
+
+1
+@DynamicPropertySource
+2
+public static void configureProperties(DynamicPropertyRegistry registry) {
+3
+    registry.add("spring.kafka.consumer.auto-offset-reset", () -> "earliest");
+4
+    registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
+5
+    registry.add("spring.datasource.url", postgres::getJdbcUrl);
+6
+    registry.add("spring.datasource.username", postgres::getUsername);
+7
+    registry.add("spring.datasource.password", postgres::getPassword);
+8
+}
+9
+​
+Затем отправляем в очередь запись:
+
+1
+kafkaTemplate.send("signup", user);
+2
+​
+После этого вступает в действие Awaitility.
+
+await() — создается объект Awaitility, который будет отслеживать условие до тех пор, пока оно не станет истинным.
+pollInterval(Duration.ofSeconds(3)) — устанавливает интервал между проверками условия в 3 секунды.
+atMost(10, SECONDS) — определяет максимальное время ожидания для выполнения условия (в данном случае 10 секунд).
+untilAsserted(() -> { ... }) — задает условие, которое будет проверяться с интервалом в 3 секунды, пока оно не выполнится или не истечет максимальное время (10 секунд).
+Задание:
+
+Создайте слушателя CalcEventListener, который будет принимать событие CalcEvent из предыдущего задания.
+Создайте тест CalcEventListenerTest.
+Загрузите изменения в репозиторий и оставьте ссылку для проверки.
+
+Тестирование асинхронных событий | Kafka | Testcontainers [#505372]
+Недавно решали
+Konstantin Galkin 02.02.2026 17:13
+Екатерина 16.01.2026 13:13
+Сергей Ashley_Sunshine 14.01.2026 16:23
+il.nur86@mail.ru 14.01.2026 16:09
+Дмитрий Колеснев 21.08.2025 17:06
+Понравилось задание?
+Поставьте понравилось или нет. Эта оценка позволяет нам улучшать проект Job4j.
+0
+0
+Обсуждения
+Эти комментарии доступны всем ученикам. Поделитесь своим мнением о задаче, полезными ссылками, рекомендациями по решению. Не скидывайте решения целиком!
+Job4j
+Практическое обучение разработке
+© Job4j. Все права защищены.
+Договор оферты
+Политика конфиденциальности
+Разделы
+Курсы
+Как устроено
+Отзывы
+FAQ
+Ссылки
+Войти
+Каталог курсов
+О проекте
+Контакты
+
+
+
+Job4j
+Практика. Ревью. Результат.
+
+Job4j
+→
+Уроки
+→
+4. Сеньор
+→
+4.8. DevOps v.1
+→
+4.8.6. Testcontainer | Интеграционные тесты с Kafka
+→
+Оптимизация работы с Testcontainers
+Оптимизация работы с Testcontainers [#505373]
+2 мин.
+Новая
+Красов Василий[#404224]
+11 дней 19 часов 45 сек.
+0
+1
+В этом уроке мы поговорим о том, как можно ускорить работу интеграционных тестов с Testcontainers.
+
+Очевидно, что пересоздание контейнера — это удобная, но трудозатратная операция. Например, при старте базы данных нам нужно каждый раз выполнять этап миграции данных с помощью Liquibase.
+
+Чтобы решить эту задачу, мы будем использовать singleton.
+
+Создадим класс ContainersConfig:
+
+1
+package ru.job4j.devops.config;
+2
+​
+3
+import org.springframework.boot.test.context.SpringBootTest;
+4
+import org.springframework.boot.test.context.TestConfiguration;
+5
+import org.springframework.context.annotation.Configuration;
+6
+import org.springframework.test.context.DynamicPropertyRegistry;
+7
+import org.springframework.test.context.DynamicPropertySource;
+8
+import org.testcontainers.containers.PostgreSQLContainer;
+9
+import org.testcontainers.kafka.KafkaContainer;
+10
+import org.testcontainers.utility.DockerImageName;
+11
+​
+12
+import static org.springframework.boot.test.context.SpringBootTest.WebEnvironment.RANDOM_PORT;
+13
+​
+14
+@SpringBootTest(webEnvironment = RANDOM_PORT)
+15
+public abstract class ContainersConfig {
+16
+    private static final PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>(
+17
+            "postgres:16-alpine"
+18
+    );
+19
+​
+20
+    private static final KafkaContainer kafka = new KafkaContainer(
+21
+            DockerImageName.parse("apache/kafka:3.7.2")
+22
+    );
+23
+​
+24
+    static {
+25
+        postgres.start();
+26
+        kafka.start();
+27
+    }
+28
+​
+29
+    @DynamicPropertySource
+30
+    public static void configureProperties(DynamicPropertyRegistry registry) {
+31
+        registry.add("spring.kafka.consumer.auto-offset-reset", () -> "earliest");
+32
+        registry.add("spring.kafka.bootstrap-servers", kafka::getBootstrapServers);
+33
+        registry.add("spring.datasource.url", postgres::getJdbcUrl);
+34
+        registry.add("spring.datasource.username", postgres::getUsername);
+35
+        registry.add("spring.datasource.password", postgres::getPassword);
+36
+    }
+37
+}
+38
+​
+Теперь поправим тест:
+
+1
+class UserSignUpEventListenerTest extends ContainersConfig {
+2
+    @Autowired
+3
+    private KafkaTemplate<String, Object> kafkaTemplate;
+4
+​
+5
+    @Autowired
+6
+    private UserRepository userRepository;
+7
+​
+8
+    @Test
+9
+    void whenSignupNewMember() {
+10
+        var user = new User();
+11
+        user.setName("Job4j new member: " + System.nanoTime());
+12
+        kafkaTemplate.send("signup", user);
+13
+        await()
+14
+                .pollInterval(Duration.ofSeconds(3))
+15
+                .atMost(10, SECONDS)
+16
+                .untilAsserted(() -> {
+17
+                    var optionalProduct = userRepository.findByName(user.getName());
+18
+                    assertThat(optionalProduct).isPresent();
+19
+                });
+20
+    }
+21
+}
+22
+​
+Задание:
+
+Переиспользование Testcontainers за счет singleton.
+Загрузите изменения в репозиторий и оставьте ссылку на коммит.
+
+Оптимизация работы с Testcontainers [#505373]
+Недавно решали
+Konstantin Galkin 02.02.2026 17:22
+Екатерина 16.01.2026 13:14
+Сергей Ashley_Sunshine 14.01.2026 16:24
+il.nur86@mail.ru 14.01.2026 16:16
+Дмитрий Колеснев 21.08.2025 17:09
+Понравилось задание?
+Поставьте понравилось или нет. Эта оценка позволяет нам улучшать проект Job4j.
+0
+1
+Обсуждения
+Эти комментарии доступны всем ученикам. Поделитесь своим мнением о задаче, полезными ссылками, рекомендациями по решению. Не скидывайте решения целиком!
+Job4j
+Практическое обучение разработке
+© Job4j. Все права защищены.
+Договор оферты
+Политика конфиденциальности
+Разделы
+Курсы
+Как устроено
+Отзывы
+FAQ
+Ссылки
+Войти
+Каталог курсов
+О проекте
+Контакты
+
+
+
+
